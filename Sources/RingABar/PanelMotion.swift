@@ -4,7 +4,19 @@ import SwiftUI
 /// Keep ordinary telemetry/slider updates outside value-scoped animations.
 enum PanelMotion {
     static let duration: TimeInterval = 0.22
-    static let appearDuration: TimeInterval = 0.14
+    static let appearDuration: TimeInterval = 0.32
+    static let dismissDuration: TimeInterval = 0.18
+
+    /// Scale about the menu item, including when the full panel is clamped to a screen edge.
+    static func compactFrame(for fullFrame: NSRect, attachmentX: CGFloat) -> NSRect {
+        let scale: CGFloat = 0.18
+        let x = min(max(attachmentX, fullFrame.minX), fullFrame.maxX)
+        let width = (fullFrame.width * scale).rounded()
+        let height = (fullFrame.height * scale).rounded()
+        return NSRect(x: (x + (fullFrame.minX - x) * scale).rounded(), y: fullFrame.maxY - height,
+                      width: width, height: height)
+    }
+
     static let controlPoint1 = CGPoint(x: 0.16, y: 1)
     static let controlPoint2 = CGPoint(x: 0.30, y: 1)
 

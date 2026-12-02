@@ -23,6 +23,18 @@ struct PanelMotionTests {
         #expect(PanelMotion.duration <= 0.25)
     }
 
+    @Test(arguments: [CGFloat(11), CGFloat(319)])
+    func compactFrameKeepsAnOffCenterMenuItemFixed(_ relativeX: CGFloat) {
+        let full = NSRect(x: -400, y: 100, width: 330, height: 280)
+        let iconX = full.minX + relativeX
+        let compact = PanelMotion.compactFrame(for: full, attachmentX: iconX)
+        let projectedIconX = compact.minX + compact.width * relativeX / full.width
+
+        #expect(compact.width < full.width)
+        #expect(abs(projectedIconX - iconX) <= 1)
+        #expect(compact.maxY == full.maxY)
+    }
+
     @Test func wifiLoadingCannotShrinkTheViewportBeforeTheListArrives() {
         let layout = PanelLayout.network(wifi: true, expanded: false, more: false)
         let placeholder = PanelFitRequest(layout: layout, presentation: 4, height: 234, ready: false)
@@ -87,6 +99,102 @@ struct PanelMotionTests {
 /// started and no volume, listening mode, Wi-Fi or charging actions are called.
 @MainActor @Suite(.serialized)
 struct PanelMotionRenderTests {
+    private func makePresentationFixture() -> (panel: AnchoredPanel, content: NSView) {
+        _ = NSApplication.shared
+        let panel = AnchoredPanel()
+        let visible = NSRect(x: -20_000, y: -20_000, width: 1200, height: 900)
+        panel.anchor(in: visible, center: visible.maxX - 16)
+        let content = NSView()
+        panel.host(content)
+        panel.fit(height: 260)
+        return (panel, content)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
+    func openingScalesTheWindowWhileTheViewportAndClickTargetStayAligned() async throws {
+        let (panel, content) = makePresentationFixture()
+        defer { panel.orderOut(nil) }
+        let full = panel.frame
+        let marker = NSView(frame: NSRect(x: full.width * 0.75 - 12, y: full.height / 2 - 12,
+                                          width: 24, height: 24))
+        content.addSubview(marker)
+        panel.presentFromStatusItem(reduceMotion: false)
+
+        let deadline = ContinuousClock.now.advanced(by: .seconds(1))
+        var inspectedIntermediateFrame = false
+        while ContinuousClock.now < deadline {
+            let frame = panel.frame
+            if frame.width > full.width * 0.25 && frame.width < full.width * 0.97 {
+                inspectedIntermediateFrame = true
+                #expect(content.bounds.size == full.size)
+                #expect(abs(frame.maxY - full.maxY) <= 1)
+                // The right-edge menu icon is 12pt inside this clamped window.
+                let attachmentX = full.maxX - 12
+                let projectedIcon = frame.minX + frame.width * (attachmentX - full.minX) / full.width
+                #expect(abs(projectedIcon - attachmentX) <= 1)
+
+                let windowPoint = NSPoint(x: frame.width * 0.75, y: frame.height / 2)
+                let parent = try #require(content.superview)
+                let hit = content.hitTest(parent.convert(windowPoint, from: nil))
+                #expect(hit === marker)
+                break
+            }
+            try await Task.sleep(for: .milliseconds(8))
+        }
+        #expect(inspectedIntermediateFrame)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
+    func firstDeviceMeasurementJoinsTheOpeningAnimation() async throws {
+        let (panel, content) = makePresentationFixture()
+        defer { panel.orderOut(nil) }
+        panel.presentFromStatusItem(reduceMotion: false)
+        try await Task.sleep(for: .milliseconds(45))
+        panel.fit(height: 434, animated: true)
+        #expect(panel.viewportHeight == 434)
+        // The native glass view applies its content frame during AppKit layout.
+        panel.contentView?.layoutSubtreeIfNeeded()
+        #expect(content.bounds.size == NSSize(width: AnchoredPanel.width, height: 434))
+        try await Task.sleep(for: .seconds(PanelMotion.appearDuration + 0.1))
+        #expect(panel.frame.size == content.bounds.size)
+        #expect(!panel.isResizingContent)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
+    func reopeningDuringDismissalKeepsTheNewPresentationVisible() async throws {
+        // Dismissal follows the real macOS preference; an enabled preference has no in-flight close.
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let (panel, _) = makePresentationFixture()
+        defer { panel.orderOut(nil) }
+        let full = panel.frame
+        panel.presentFromStatusItem(reduceMotion: true)
+        var staleCompletionRan = false
+        panel.dismissToStatusItem(animated: true) { staleCompletionRan = true }
+        #expect(panel.ignoresMouseEvents)
+        // Reverse in the same event turn, before the old completion can run.
+        panel.presentFromStatusItem(reduceMotion: false)
+        #expect(!panel.ignoresMouseEvents)
+        try await Task.sleep(for: .seconds(PanelMotion.appearDuration + PanelMotion.dismissDuration + 0.2))
+        #expect(!staleCompletionRan)
+        #expect(panel.isVisible)
+        #expect(panel.alphaValue == 1)
+        #expect(panel.frame == full)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
+    func reducedMotionOpensImmediatelyAtFinalGeometry() {
+        let (panel, content) = makePresentationFixture()
+        defer { panel.orderOut(nil) }
+        let full = panel.frame
+        panel.presentFromStatusItem(reduceMotion: true)
+        // These observations must hold before yielding a single animation frame.
+        #expect(panel.isVisible)
+        #expect(panel.alphaValue == 1)
+        #expect(panel.frame == full)
+        #expect(content.bounds.size == full.size)
+        #expect(!panel.ignoresMouseEvents)
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
     func panelResizeInterpolatesKeepsTopAnchoredAndCanBeInterrupted() async throws {
         _ = NSApplication.shared

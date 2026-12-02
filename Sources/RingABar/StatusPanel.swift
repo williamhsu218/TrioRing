@@ -220,7 +220,10 @@ struct StatusPanel: View {
     }
 
     private var audioDemand: AudioDemand {
-        guard store.panelVisible else { return .none }
+        guard store.panelVisible else {
+            // Prime the expanded summary once without starting offscreen polling.
+            return preferences.opensWithExpandedAudio && preferences.visibleSections.contains(.audio) ? .prefetch : .none
+        }
         if store.page == .details(.audio) { return .live }
         guard store.page == .summary, preferences.visibleSections.contains(.audio) else { return .none }
         return store.audioExpanded ? .live : .prefetch

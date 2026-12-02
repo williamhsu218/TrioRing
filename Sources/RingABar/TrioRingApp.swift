@@ -132,6 +132,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             Task { @MainActor [weak self] in self?.handleInputSourceChanged() }
         }
 
+        store.audioExpanded = preferences.opensWithExpandedAudio
         let hostingController = NSHostingController(rootView: StatusPanel(
             store: store,
             preferences: preferences,
@@ -141,7 +142,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             wifiAccess: wifiAccess,
             onVolume: { [weak self] value, device in self?.volumeScroll.scheduleVolume(value, on: device) },
             onMute: { [weak self] muted, device in self?.audio.setMuted(muted, on: device) },
-            onClose: { [weak self] in self?.closePanel() },
+            onClose: { [weak self] in self?.closePanel(animated: true) },
             onSettings: { [weak self] in self?.openSettings() },
             onBatterySettings: { [weak self] in self?.showSettings(.battery) },
             onNetworkSettings: { [weak self] in self?.showSettings(.network) },
@@ -223,8 +224,8 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             openContextMenu()
             return
         }
-        if panel.isVisible {
-            closePanel()
+        if store.panelVisible {
+            closePanel(animated: true)
         } else {
             showPanel(click: NSEvent.mouseLocation)
         }
@@ -240,8 +241,8 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     }
 
     private func togglePanelFromShortcut() {
-        if panel.isVisible {
-            closePanel()
+        if store.panelVisible {
+            closePanel(animated: true)
             return
         }
         guard let button = item?.button, button.window != nil else {
@@ -253,7 +254,9 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     }
 
     private func showPanel(click: NSPoint? = nil) {
-        guard !panel.isVisible, let button = item?.button else { return }
+        guard !store.panelVisible, let button = item?.button else { return }
+        // If the user reopens during dismissal, start the same fresh summary as a normal open.
+        if panel.isVisible { resetPanelContents() }
         store.audioExpanded = preferences.opensWithExpandedAudio
         refreshStatus()
         panel.anchor(under: button, click: click)
@@ -278,7 +281,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     private func requestPanelFit(layout: PanelLayout, presentation: UInt64, height: CGFloat, ready: Bool) {
         let request = PanelFitRequest(layout: layout, presentation: presentation, height: height, ready: ready)
         guard request.matches(layout: store.panelLayout, presentation: store.panelPresentation) else { return }
-        if !panel.isVisible {
+        if !store.panelVisible {
             if ready, case .summary = layout { panelHeights[layout] = height }
             return
         }
@@ -292,10 +295,10 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             await Task.yield()
             guard !Task.isCancelled, let self else { return }
             self.pendingPanelFit = nil
-            guard self.panel.isVisible, let fit = self.latestPanelFit,
+            guard self.store.panelVisible, let fit = self.latestPanelFit,
                   fit.matches(layout: self.store.panelLayout, presentation: self.store.panelPresentation) else { return }
             if fit.ready { self.panelHeights[fit.layout] = fit.height }
-            if let height = fit.targetHeight(currentHeight: self.panel.frame.height,
+            if let height = fit.targetHeight(currentHeight: self.panel.viewportHeight,
                                              wifiFeedbackVisible: self.store.wifiConnection.phase != .idle) {
                 self.panel.fit(height: height, animated: true)
             }
@@ -331,7 +334,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
                         }
                     }
                     guard event.keyCode == 53 else { return false }
-                    self.closePanel()
+                    self.closePanel(animated: true)
                     return true
                 }
                 if event.window !== self.panel, event.window?.sheetParent !== self.panel,
@@ -411,14 +414,23 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
         NSApp.terminate(nil)
     }
 
-    private func closePanel() {
-        guard panel.isVisible else { return }
+    private func closePanel(animated: Bool = false) {
+        guard panel.isVisible, store.panelVisible || !animated else { return }
         pendingPanelFit?.cancel()
         pendingPanelFit = nil
         latestPanelFit = nil
         panel.makeFirstResponder(nil)
-        panel.orderOut(nil)
         store.panelVisible = false
+        removePanelEventMonitors()
+        panel.dismissToStatusItem(animated: animated) { [weak self] in
+            guard let self else { return }
+            self.resetPanelContents()
+            self.prepareSummaryHeight()
+        }
+        logger.notice("Panel closed")
+    }
+
+    private func resetPanelContents() {
         store.batteryInfoVisible = false
         store.batteryReadingsExpanded = false
         store.inputDevicesExpanded = true
@@ -429,11 +441,6 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
         store.showsMoreConnectionDetails = false
         store.navigate(to: .summary)
         store.audioExpanded = preferences.opensWithExpandedAudio
-        // Resize while hidden as well so the next order-front never presents
-        // the window's previous expanded frame.
-        prepareSummaryHeight()
-        removePanelEventMonitors()
-        logger.notice("Panel closed")
     }
 
     func applicationDidResignActive(_ notification: Notification) {
@@ -451,7 +458,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
         if panel.frame.contains(point) || panel.childWindows?.contains(where: { $0.isVisible && $0.frame.contains(point) }) == true {
             return
         }
-        closePanel()
+        closePanel(animated: true)
     }
 
     private var pointerIsOverStatusItem: Bool {
