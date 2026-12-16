@@ -8,23 +8,7 @@ struct AirPodsControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text("Listening mode").panelSecondaryText().accessibilityHidden(true)
-                Spacer(minLength: 0)
-                if picker.failedAirPodsMode {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(.orange)
-                        .accessibilityLabel("Could not change listening mode.")
-                        .accessibilityIdentifier("RingABar.audio.airpods.modeError")
-                        .help(Text("Could not change listening mode."))
-                }
-                // The segments hold only icons, so the mode in use is named here.
-                Text(modeTitle)
-                    .fontWeight(.medium)
-                    .accessibilityHidden(true)
-            }
-            .font(.caption)
+        VStack(alignment: .leading, spacing: 3) {
             VStack(alignment: .leading, spacing: 3) {
                 if output.supportedModes.count <= 3 {
                     modeRow(output.supportedModes[...])
@@ -35,14 +19,27 @@ struct AirPodsControls: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Listening mode")
-            .accessibilityValue(modeTitle)
+            .accessibilityValue(output.currentMode?.title ?? String(localized: "Unavailable"))
+
+            if output.currentMode == .off || picker.failedAirPodsMode {
+                HStack(spacing: 6) {
+                    Spacer(minLength: 0)
+                    if output.currentMode == .off { Text("Off").panelSecondaryText() }
+                    if picker.failedAirPodsMode {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel("Could not change listening mode.")
+                            .accessibilityIdentifier("RingABar.audio.airpods.modeError")
+                            .help(Text("Could not change listening mode."))
+                    }
+                }
+                .font(.caption)
+            }
         }
         .padding(.horizontal, 7)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("RingABar.audio.airpods.controls")
     }
-
-    private var modeTitle: String { output.currentMode?.title ?? String(localized: "Unavailable") }
 
     private func modeRow(_ modes: ArraySlice<AirPodsListeningMode>) -> some View {
         HStack(spacing: 0) {

@@ -71,7 +71,7 @@ struct PanelUXRenderTests {
             }
             .padding(14)
             let airPodsURL = root.appendingPathComponent("airpods-battery-\(suffix).png")
-            try snapshot(airPodsFixture, size: .init(width: 330, height: 140), scheme: scheme,
+            try snapshot(airPodsFixture, size: .init(width: 330, height: 122), scheme: scheme,
                          to: airPodsURL)
             try assertNoCornerBleedInSnapshot(at: airPodsURL, scheme: scheme)
             let longName = AudioDeviceRowLabel(
@@ -376,23 +376,17 @@ struct PanelUXRenderTests {
     private func assertAirPodsControlsGeometry(output: AirPodsOutput, picker: AudioDevicePicker, monitor: AudioMonitor) {
         let controls = AirPodsControls(output: output, picker: picker, monitor: monitor).frame(width: 286)
         let hosting = NSHostingView(rootView: controls)
-        let window = NSWindow(contentRect: CGRect(origin: .zero, size: CGSize(width: 286, height: 50)),
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: CGSize(width: 286, height: 32)),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = hosting
-        hosting.frame = CGRect(x: 0, y: 0, width: 286, height: 50)
+        hosting.frame = CGRect(x: 0, y: 0, width: 286, height: 32)
         hosting.layoutSubtreeIfNeeded()
         window.displayIfNeeded()
 
         let fitting = hosting.fittingSize
         #expect(fitting.width <= 286, "Rendered width must not overflow 286 pt (was \(fitting.width))")
-        #expect(fitting.height >= 48 && fitting.height <= 52,
-                "The mode name and one row of segments should take ~50 pt (was \(fitting.height))")
-        // Switching to Off or failing must not resize the panel under the pointer.
-        let off = AirPodsOutput(deviceID: output.deviceID, uid: output.uid, currentMode: .off,
-                                supportedModes: output.supportedModes)
-        let offHeight = NSHostingView(rootView: AirPodsControls(output: off, picker: picker, monitor: monitor)
-            .frame(width: 286)).fittingSize.height
-        #expect(offHeight == fitting.height)
+        #expect(fitting.height >= 31 && fitting.height <= 33,
+                "Rendered single-row height should stay ~32 pt (was \(fitting.height))")
 
         if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
             hosting.cacheDisplay(in: hosting.bounds, to: rep)
