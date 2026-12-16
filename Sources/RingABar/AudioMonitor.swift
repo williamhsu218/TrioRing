@@ -45,13 +45,10 @@ final class AudioMonitor: @unchecked Sendable {
     )
 
     // All listeners and CoreAudio calls are confined to the serial audio queue.
-    private var listeningToSystem = false
+    private var systemListener: AudioPropertyListener?
     private var observedDevice: AudioDeviceID?
-    private var observedAddresses: [AudioObjectPropertyAddress] = []
+    private var deviceListeners: [AudioPropertyListener] = []
     private var controlFailed = false
-    private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        self?.publish()
-    }
 
     init(onChange: @escaping @Sendable (AudioStatus) -> Void) {
         self.onChange = onChange
@@ -59,7 +56,7 @@ final class AudioMonitor: @unchecked Sendable {
 
     func start() {
         queue.async {
-            self.listeningToSystem = self.addListener(self.outputAddress, on: self.systemObject)
+            self.systemListener = self.statusListener(self.outputAddress, on: self.systemObject)
             self.publish()
         }
     }
@@ -67,10 +64,7 @@ final class AudioMonitor: @unchecked Sendable {
     func stop() {
         queue.async {
             self.observeDevice(nil)
-            if self.listeningToSystem {
-                self.removeListener(self.outputAddress, from: self.systemObject)
-                self.listeningToSystem = false
-            }
+            self.systemListener = nil
         }
     }
 
@@ -157,6 +151,99 @@ final class AudioMonitor: @unchecked Sendable {
                 ))
             }
         }
+    }
+
+    /// Announces that something `routes()` reports may have changed, until the caller stops listening.
+    /// Read `routes()` after calling this, so a change in between is announced too.
+    func routeChanges() -> AsyncStream<Void> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let watch = RouteWatch(continuation)
+            continuation.onTermination = { _ in self.queue.async { self.stop(watch) } }
+            queue.async { self.start(watch) }
+        }
+    }
+
+    /// Confined to the audio queue.
+    private final class RouteWatch: @unchecked Sendable {
+        let changes: AsyncStream<Void>.Continuation
+        var active = true
+        var system: [AudioPropertyListener] = []
+        var devices: (input: AudioDeviceID?, output: AudioDeviceID?) = (nil, nil)
+        var observed: [AudioPropertyListener] = []
+        var announcing = false
+        var listeningMode: UInt32?
+        var modeTimer: DispatchSourceTimer?
+
+        init(_ changes: AsyncStream<Void>.Continuation) { self.changes = changes }
+    }
+
+    private func start(_ watch: RouteWatch) {
+        let devices = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        watch.system = [devices, defaultAddress(for: .output), defaultAddress(for: .input)].compactMap {
+            routeListener($0, on: systemObject, for: watch)
+        }
+        observeDefaultDevices(watch)
+        // The earbuds can change the mode themselves, and CoreAudio does not document a
+        // notification for it. Read that single value instead of every device.
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 2, repeating: 2, leeway: .milliseconds(300))
+        timer.setEventHandler { [weak self, weak watch] in
+            guard let self, let watch, self.listeningMode(on: watch.devices.output) != watch.listeningMode else { return }
+            self.announce(watch)
+        }
+        timer.activate()
+        watch.modeTimer = timer
+    }
+
+    private func stop(_ watch: RouteWatch) {
+        watch.active = false
+        watch.modeTimer?.cancel()
+        watch.modeTimer = nil
+        watch.system = []
+        watch.observed = []
+    }
+
+    /// Plugging in one device sends several notifications, and dragging the gain one per step.
+    private func announce(_ watch: RouteWatch) {
+        guard watch.active, !watch.announcing else { return }
+        watch.announcing = true
+        queue.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self] in
+            watch.announcing = false
+            guard let self, watch.active else { return }
+            self.observeDefaultDevices(watch)
+            watch.changes.yield()
+        }
+    }
+
+    private func observeDefaultDevices(_ watch: RouteWatch) {
+        let input = defaultDevice(for: .input), output = defaultDevice(for: .output)
+        watch.listeningMode = listeningMode(on: output)
+        guard watch.devices != (input, output) else { return }
+        watch.devices = (input, output)
+        var wanted: [(device: AudioDeviceID, address: AudioObjectPropertyAddress)] = []
+        if let input {
+            for selector in [kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyMute] {
+                for element in 0...AudioObjectPropertyElement(inputChannelCount(on: input)) {
+                    wanted.append((input, .init(mSelector: selector, mScope: kAudioObjectPropertyScopeInput, mElement: element)))
+                }
+            }
+        }
+        if let output { wanted += [(output, listeningModeAddress), (output, listeningSupportAddress)] }
+        watch.observed = wanted.compactMap { routeListener($0.address, on: $0.device, for: watch) }
+    }
+
+    private func routeListener(_ address: AudioObjectPropertyAddress, on object: AudioObjectID,
+                               for watch: RouteWatch) -> AudioPropertyListener? {
+        AudioPropertyListener(address, on: object, queue: queue) { [weak self, weak watch] in
+            guard let self, let watch else { return }
+            self.announce(watch)
+        }
+    }
+
+    private func listeningMode(on device: AudioDeviceID?) -> UInt32? {
+        device.flatMap { read(UInt32(0), at: listeningModeAddress, on: $0) }
     }
 
     private func readAirPodsOutput(_ device: AudioDeviceID) -> AirPodsOutput? {
@@ -493,17 +580,12 @@ final class AudioMonitor: @unchecked Sendable {
 
     private func observeDevice(_ device: AudioDeviceID?) {
         guard device != observedDevice else { return }
-        if let observedDevice {
-            for address in observedAddresses {
-                removeListener(address, from: observedDevice)
-            }
-        }
-        observedAddresses.removeAll()
+        deviceListeners = []
         observedDevice = device
         controlFailed = false
         if let device {
-            observedAddresses = (volumeAddresses + [muteAddress, nameAddress]).filter {
-                addListener($0, on: device)
+            deviceListeners = (volumeAddresses + [muteAddress, nameAddress]).compactMap {
+                statusListener($0, on: device)
             }
         }
     }
@@ -537,15 +619,8 @@ final class AudioMonitor: @unchecked Sendable {
         return status == noErr
     }
 
-    private func addListener(_ address: AudioObjectPropertyAddress, on device: AudioObjectID) -> Bool {
-        var address = address
-        guard AudioObjectHasProperty(device, &address) else { return false }
-        return AudioObjectAddPropertyListenerBlock(device, &address, queue, listener) == noErr
-    }
-
-    private func removeListener(_ address: AudioObjectPropertyAddress, from device: AudioObjectID) {
-        var address = address
-        _ = AudioObjectRemovePropertyListenerBlock(device, &address, queue, listener)
+    private func statusListener(_ address: AudioObjectPropertyAddress, on object: AudioObjectID) -> AudioPropertyListener? {
+        AudioPropertyListener(address, on: object, queue: queue) { [weak self] in self?.publish() }
     }
 }
 

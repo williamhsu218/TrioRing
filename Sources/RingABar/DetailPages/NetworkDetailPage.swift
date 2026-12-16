@@ -174,14 +174,9 @@ struct NetworkPage: View {
         if store.network.wifiPowered == false {
             Text("Wi-Fi is off").font(.caption).foregroundStyle(.secondary)
         } else if !access.allowed {
-            Button {
+            DetailSettingsLink("Allow location to show Wi-Fi networks", symbol: "location", id: "RingABar.network.location") {
                 if !access.request() { onOpenSettings(.location) }
-            } label: {
-                Text("Allow location to show Wi-Fi networks")
-                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
             }
-            .buttonStyle(PanelActionStyle())
-            .accessibilityIdentifier("RingABar.network.location")
         } else if let nearby {
             VStack(alignment: .leading, spacing: 10) {
                 if scanFailed {

@@ -220,21 +220,32 @@ struct DetailValue: View {
     }
 }
 
+/// A full-width row that leaves the panel, by default for System Settings.
 struct DetailSettingsLink: View {
     let title: LocalizedStringKey
+    let symbol: String
     let accessibilityID: String
     let action: () -> Void
 
-    init(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, symbol: String = "arrow.up.forward", id: String, action: @escaping () -> Void) {
         self.title = title
+        self.symbol = symbol
         self.accessibilityID = id
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            HStack(spacing: 8) {
+                Text(title)
+                Spacer(minLength: 0)
+                Image(systemName: symbol)
+                    .font(.caption.weight(.semibold))
+                    .panelSecondaryText()
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PanelActionStyle())
         .accessibilityIdentifier(accessibilityID)

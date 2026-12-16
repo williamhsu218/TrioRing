@@ -84,7 +84,7 @@ struct PowerFlowRenderTests {
         let bytesPerPixel = bitmap.bitsPerPixel / 8
         try #require(bitmap.bitsPerPixel > 0 && bitmap.bitsPerPixel % 8 == 0)
         let scale = CGFloat(bitmap.pixelsWide) / hosting.bounds.width
-        // Diagram coordinates 100..<180 lie between the source card (0...84)
+        // Diagram coordinates 100..<180 lie between the source card (0...98)
         // and branch cards (184...302); include the fixture's 14pt padding.
         let columns = Int(114 * scale)..<Int(194 * scale)
         var pixels: [UInt8] = []

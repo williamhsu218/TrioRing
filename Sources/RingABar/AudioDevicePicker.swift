@@ -49,7 +49,7 @@ final class AudioDevicePicker {
         for uid: String,
         force: Bool = false,
         read: @Sendable (String) async -> AirPodsBattery? = { uid in
-            await Task.detached(priority: .utility) { AirPodsBattery.read(outputUID: uid) }.value
+            await Task.detached(priority: .utility) { await AirPodsBattery.read(outputUID: uid) }.value
         }
     ) async {
         if !force, let entry = airPodsBatteryCache[uid],
@@ -65,19 +65,30 @@ final class AudioDevicePicker {
     }
 
     func refreshWhileVisible(using monitor: AudioMonitor) async {
-        while !Task.isCancelled {
-            await refresh(using: monitor)
-            try? await Task.sleep(for: .seconds(2))
+        await refresh(on: monitor.routeChanges()) { await monitor.routes() }
+    }
+
+    /// Reads once, then again after every announced change.
+    func refresh(on changes: AsyncStream<Void>, read: @Sendable () async -> AudioRoutes) async {
+        await refresh(read: read)
+        for await _ in changes {
+            // A refresh during a selection is dropped, and this change may not be announced again.
+            while pendingID != nil, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+            await refresh(read: read)
         }
     }
 
     func refresh(using monitor: AudioMonitor) async {
+        await refresh { await monitor.routes() }
+    }
+
+    private func refresh(read: @Sendable () async -> AudioRoutes) async {
         guard pendingID == nil else { return }
         let generation = selectionGeneration
         let gainRevision = self.gainRevision
         let muteRevision = self.muteRevision
         let airPodsRevision = self.airPodsRevision
-        let snapshot = await monitor.routes()
+        let snapshot = await read()
         guard !Task.isCancelled, generation == selectionGeneration else { return }
         routes = snapshot
         if gainRevision == self.gainRevision { updateInputGain(snapshot.inputGain) }

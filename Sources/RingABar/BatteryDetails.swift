@@ -152,7 +152,7 @@ struct BatteryDetails: Sendable {
     private static let healthTTL: TimeInterval = 600
     private static let healthCache = OSAllocatedUnfairLock<CachedHealth?>(initialState: nil)
 
-    static func read() -> Self {
+    static func read() async -> Self {
         var boot = timeval()
         var size = MemoryLayout<timeval>.size
         let uptime: Double? = sysctlbyname("kern.boottime", &boot, &size, nil, 0) == 0 && boot.tv_sec > 0
@@ -168,7 +168,8 @@ struct BatteryDetails: Sendable {
                         condition: cached.condition, adapterWatts: watts, uptime: uptime)
         }
 
-        guard let data = profilerReport(),
+        guard let data = await SystemCommand.output(of: "/usr/sbin/system_profiler",
+                                                    ["-timeout", "3", "SPPowerDataType", "-json"]),
               let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let items = root["SPPowerDataType"] as? [[String: Any]],
               let item = items.first(where: { $0["_name"] as? String == "spbattery_information" }),
@@ -191,37 +192,5 @@ struct BatteryDetails: Sendable {
         }
         return Self(maximumCapacity: capacity, cycleCount: cycles, condition: condition,
                     adapterWatts: watts, uptime: uptime)
-    }
-
-    private static func profilerReport() -> Data? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            return nil
-        }
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard let output = try? FileHandle(forUpdating: url) else { return nil }
-        defer { try? output.close() }
-
-        let finished = DispatchSemaphore(value: 0)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
-        process.arguments = ["-timeout", "3", "SPPowerDataType", "-json"]
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        process.terminationHandler = { _ in finished.signal() }
-        guard (try? process.run()) != nil else { return nil }
-        if finished.wait(timeout: .now() + .seconds(4)) == .timedOut {
-            if process.isRunning { process.terminate() }
-            return nil
-        }
-        guard process.terminationStatus == 0 else { return nil }
-        do {
-            try output.seek(toOffset: 0)
-            let limit = 256 * 1024
-            guard let data = try output.read(upToCount: limit + 1), data.count <= limit else { return nil }
-            return data
-        } catch {
-            return nil
-        }
     }
 }
