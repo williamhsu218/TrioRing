@@ -6,17 +6,17 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.39</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.39</link>
+      <title>TrioRing 0.7.40</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.40</link>
       <description>See the GitHub release for what's new.</description>
-      <pubDate>Wed, 02 Dec 2026 08:03:20 +0000</pubDate>
-      <sparkle:version>51</sparkle:version>
-      <sparkle:shortVersionString>0.7.39</sparkle:shortVersionString>
+      <pubDate>Wed, 16 Dec 2026 02:28:30 +0000</pubDate>
+      <sparkle:version>52</sparkle:version>
+      <sparkle:shortVersionString>0.7.40</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.39/TrioRing-0.7.39-arm64.dmg" length="3312763" type="application/octet-stream" sparkle:edSignature="5pd6HGoOHLX+NzCyueE2eU72GVcV3h0OeIzPtfavOTEzSNfz3u/FowFX0V44FuhsiZwFNUZcQvPAnfiKR/9gAQ=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.40/TrioRing-0.7.40-arm64.dmg" length="3323497" type="application/octet-stream" sparkle:edSignature="oNbvxOqPi5a7gnbNRDWwyB4WnAR+g5T8m48mKnCAh7eCLk8bNsYVxEWb4t0r6SI14PdwWHohqUmDXZ0wVDpkAw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: P49tPjvyT3URj+946O5kaKG8bQcw2SCAYNIATHaVCRipyhmMwOcAMtvMuGkgx1W/IFOO7Nf6eBUPsgYJ/2r+DA==
+edSignature: 2pOIiPpD/r6My80PpQRzoKa3pUWW/K2TWxidgw1MAUtQEl5z51oG71LGzcYi22PWUShkNzGQdHi+anI9RMgyAw==
 length: 1323
 -->
