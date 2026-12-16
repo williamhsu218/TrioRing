@@ -4,13 +4,22 @@ import os
 import PowerModeServiceProtocol
 import ServiceManagement
 
+/// How a request to the helper ended.
+enum PowerModeHelperReply: Sendable {
+    case done
+    /// It declined, could not be reached, or took too long.
+    case failed
+    /// It replied, but its signature is not the one this app requires.
+    case untrusted
+}
+
 /// What the authorization needs from ServiceManagement and the helper itself.
 @MainActor
 struct PowerModeHelperService {
     var status: () -> SMAppService.Status
     var register: () throws -> Void
     var unregister: () async throws -> Void
-    var ping: () async -> Bool
+    var ping: () async -> PowerModeHelperReply
     var setMode: (_ mode: Int, _ onAC: Bool) async -> Bool
     var openSystemSettings: () -> Void
 
@@ -26,7 +35,7 @@ struct PowerModeHelperService {
             register: { try service.register() },
             unregister: { try await service.unregister() },
             ping: { await PowerModeHelperCall.run(.ping, requirement: requirement) },
-            setMode: { await PowerModeHelperCall.run(.setMode($0, onAC: $1), requirement: requirement) },
+            setMode: { await PowerModeHelperCall.run(.setMode($0, onAC: $1), requirement: requirement) == .done },
             openSystemSettings: { SMAppService.openSystemSettingsLoginItems() }
         )
     }
@@ -45,13 +54,16 @@ final class PowerModeAuthorization {
     private var lastProbe: ContinuousClock.Instant?
     private var probeInProgress = false
     private var registrationInProgress = false
+    private var untrustedReplies = 0
+    @ObservationIgnored private let now: () -> ContinuousClock.Instant
 
     convenience init() {
         self.init(service: .bundled())
     }
 
-    init(service: PowerModeHelperService?) {
+    init(service: PowerModeHelperService?, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         self.service = service
+        self.now = now
         state = service == nil ? .unavailable : .notSetUp
     }
 
@@ -108,16 +120,27 @@ final class PowerModeAuthorization {
             lastProbe = nil
             return
         }
-        let now = ContinuousClock.now
-        let interval: Duration = state == .ready ? .seconds(60) : .seconds(8)
+        let now = self.now()
+        let interval: Duration = if state == .ready { .seconds(60) }
+            else if waitsForPreviousHelper { Self.previousHelperLifetime }
+            else { .seconds(8) }
         if !force && !changed, let lastProbe, lastProbe.duration(to: now) < interval { return }
         probeInProgress = true
         lastProbe = now
         if state != .ready { state = .checking }
-        let reachable = await service.ping()
+        let reply = await service.ping()
         probeInProgress = false
-        state = reachable ? .ready : (status == .requiresApproval ? .needsApproval : .failed)
+        untrustedReplies = reply == .untrusted ? untrustedReplies + 1 : 0
+        if reply == .done { state = .ready }
+        else if status == .requiresApproval { state = .needsApproval }
+        else { state = waitsForPreviousHelper ? .checking : .failed }
     }
+
+    /// Right after an update the previous helper can still be running, and its signature went away
+    /// with its file. Helpers up to 0.7.42 stay for 45 seconds after every request, so asking again
+    /// sooner would keep them alive. A second refusal has another cause.
+    private var waitsForPreviousHelper: Bool { untrustedReplies == 1 }
+    private static let previousHelperLifetime: Duration = .seconds(50)
 
     func changeMode(_ mode: Int, onAC: Bool) async -> Bool {
         guard state == .ready, let service else { return false }
@@ -128,18 +151,19 @@ final class PowerModeAuthorization {
 }
 
 /// One connection per request. Every failure path shares a single completion.
-private final class PowerModeHelperCall: @unchecked Sendable {
+final class PowerModeHelperCall: @unchecked Sendable {
     private struct Pending: Sendable {
-        var continuation: CheckedContinuation<Bool, Never>?
+        var continuation: CheckedContinuation<PowerModeHelperReply, Never>?
         var timeout: Task<Void, Never>?
     }
 
     private let connection: NSXPCConnection
     private let state: OSAllocatedUnfairLock<Pending>
 
-    private init(requirement: String, continuation: CheckedContinuation<Bool, Never>) {
+    private init(connection: NSXPCConnection, requirement: String,
+                 continuation: CheckedContinuation<PowerModeHelperReply, Never>) {
         state = OSAllocatedUnfairLock(initialState: Pending(continuation: continuation, timeout: nil))
-        connection = NSXPCConnection(machServiceName: PowerModeServiceIdentity.helper, options: .privileged)
+        self.connection = connection
         connection.setCodeSigningRequirement(requirement)
         connection.remoteObjectInterface = NSXPCInterface(with: PowerModeServiceProtocol.self)
     }
@@ -153,8 +177,8 @@ private final class PowerModeHelperCall: @unchecked Sendable {
         if shouldCancel { task.cancel() }
     }
 
-    private func finish(_ result: Bool) {
-        let (callback, timeout) = state.withLock { pending -> (CheckedContinuation<Bool, Never>?, Task<Void, Never>?) in
+    private func finish(_ result: PowerModeHelperReply) {
+        let (callback, timeout) = state.withLock { pending -> (CheckedContinuation<PowerModeHelperReply, Never>?, Task<Void, Never>?) in
             let current = pending.continuation
             let timer = pending.timeout
             pending.continuation = nil
@@ -172,11 +196,13 @@ private final class PowerModeHelperCall: @unchecked Sendable {
         case setMode(Int, onAC: Bool)
     }
 
-    static func run(_ request: Request, requirement: String) async -> Bool {
+    static func run(_ request: Request, requirement: String,
+                    connection: NSXPCConnection = .init(machServiceName: PowerModeServiceIdentity.helper,
+                                                        options: .privileged)) async -> PowerModeHelperReply {
         await withCheckedContinuation { continuation in
-            let call = PowerModeHelperCall(requirement: requirement, continuation: continuation)
-            call.connection.invalidationHandler = { [weak call] in call?.finish(false) }
-            call.connection.interruptionHandler = { [weak call] in call?.finish(false) }
+            let call = PowerModeHelperCall(connection: connection, requirement: requirement, continuation: continuation)
+            call.connection.invalidationHandler = { [weak call] in call?.finish(.failed) }
+            call.connection.interruptionHandler = { [weak call] in call?.finish(.failed) }
             call.connection.resume()
             let deadline: Duration = switch request {
             case .ping: .seconds(3)
@@ -186,16 +212,17 @@ private final class PowerModeHelperCall: @unchecked Sendable {
             let timeout = Task {
                 do { try await Task.sleep(for: deadline) }
                 catch { return }
-                call.finish(false)
+                call.finish(.failed)
             }
             call.setTimeout(timeout)
-            guard let proxy = call.connection.remoteObjectProxyWithErrorHandler({ [weak call] _ in
-                call?.finish(false)
+            guard let proxy = call.connection.remoteObjectProxyWithErrorHandler({ [weak call] error in
+                let refused = (error as NSError).code == NSXPCConnectionCodeSigningRequirementFailure
+                call?.finish(refused ? .untrusted : .failed)
             }) as? PowerModeServiceProtocol else {
-                call.finish(false)
+                call.finish(.failed)
                 return
             }
-            let reply: (Bool) -> Void = { [weak call] result in call?.finish(result) }
+            let reply: (Bool) -> Void = { [weak call] accepted in call?.finish(accepted ? .done : .failed) }
             switch request {
             case .ping: proxy.ping(reply: reply)
             case let .setMode(mode, onAC): proxy.setPowerMode(mode, onAC: onAC, reply: reply)

@@ -20,6 +20,6 @@ let package = Package(
             dependencies: ["PowerUIBridge", "PowerModeServiceProtocol", .product(name: "Sparkle", package: "Sparkle")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        .testTarget(name: "RingABarTests", dependencies: ["RingABar"])
+        .testTarget(name: "RingABarTests", dependencies: ["RingABar", "PowerModeServiceProtocol"])
     ]
 )

@@ -8,11 +8,23 @@ final class PowerModeService: NSObject, PowerModeServiceProtocol, NSXPCListenerD
     // Accessed on work. Keep a timed-out command until Foundation observes its exit.
     private var activeCommand: Process?
     private lazy var idle = DispatchSource.makeTimerSource(queue: lifecycle)
+    private var removal: FileRemovalWatch?
 
     func startIdleTimer() {
         idle.setEventHandler { exit(EXIT_SUCCESS) }
         idle.schedule(deadline: .now() + .seconds(45))
         idle.activate()
+    }
+
+    /// An update deletes this executable. Its signature can no longer be checked then, so the app
+    /// refuses every reply. Leave after the current command and let launchd start the new helper.
+    func quitWhenReplaced() {
+        var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(getpid(), &path, UInt32(path.count))
+        guard length > 0 else { return }
+        removal = FileRemovalWatch(path: String(decoding: path.prefix(Int(length)), as: UTF8.self), queue: work) {
+            exit(EXIT_SUCCESS)
+        }
     }
 
     private func extendLifetime() {
@@ -30,10 +42,9 @@ final class PowerModeService: NSObject, PowerModeServiceProtocol, NSXPCListenerD
 
     func ping(reply: @escaping (Bool) -> Void) {
         nonisolated(unsafe) let sendReply = reply
-        work.async {
-            self.extendLifetime()
-            sendReply(true)
-        }
+        // A check does not extend the lifetime, or an app that keeps checking would keep
+        // a helper running that it cannot use.
+        work.async { sendReply(true) }
     }
 
     func setPowerMode(_ mode: Int, onAC: Bool, reply: @escaping (Bool) -> Void) {
@@ -83,6 +94,7 @@ let service = PowerModeService()
 let listener = NSXPCListener(machServiceName: PowerModeServiceIdentity.helper)
 listener.setConnectionCodeSigningRequirement(requirement)
 listener.delegate = service
+service.quitWhenReplaced()
 service.startIdleTimer()
 listener.resume()
 RunLoop.main.run()

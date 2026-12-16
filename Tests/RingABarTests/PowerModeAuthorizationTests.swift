@@ -13,6 +13,8 @@ struct PowerModeAuthorizationTests {
 
         var status: SMAppService.Status
         var answers: Bool
+        /// A helper left over from before an update replies, but with a signature that is gone.
+        var untrusted = false
         /// What registering leads to.
         var registered: (status: SMAppService.Status, answers: Bool) = (.enabled, true)
         var registerFails = false
@@ -33,6 +35,7 @@ struct PowerModeAuthorizationTests {
                     self.calls.append(.register)
                     if self.registerFails { throw Refused() }
                     (self.status, self.answers) = self.registered
+                    self.untrusted = false
                 },
                 unregister: {
                     self.calls.append(.unregister)
@@ -41,7 +44,10 @@ struct PowerModeAuthorizationTests {
                     self.answers = false
                     await self.duringUnregister?()
                 },
-                ping: { self.calls.append(.ping); return self.answers },
+                ping: {
+                    self.calls.append(.ping)
+                    return self.untrusted ? .untrusted : self.answers ? .done : .failed
+                },
                 setMode: { self.calls.append(.setMode($0, $1)); return self.acceptsMode },
                 openSystemSettings: { self.calls.append(.openSettings) }
             )
@@ -143,6 +149,50 @@ struct PowerModeAuthorizationTests {
         }
         await authorization.register()
         #expect(shown == .checking, "The unregistered moment is not the user's result")
+        #expect(authorization.state == .ready)
+    }
+
+    @Test func afterAnUpdateThePreviousHelperIsLeftAloneUntilItQuits() async {
+        let helper = FakeHelper(status: .enabled, answers: true)
+        helper.untrusted = true
+        let start = ContinuousClock.now
+        var elapsed = 0
+        let authorization = PowerModeAuthorization(service: helper.service, now: { start + .seconds(elapsed) })
+        await authorization.refresh()
+        #expect(authorization.state == .checking, "Nothing is wrong yet, so there is nothing to try again")
+
+        // The open panel refreshes every four seconds. Each request would give helpers up to 0.7.42 another 45.
+        while elapsed < 48 {
+            elapsed += 4
+            await authorization.refresh()
+        }
+        #expect(helper.calls == [.ping])
+        #expect(authorization.state == .checking)
+
+        helper.untrusted = false
+        elapsed += 4
+        await authorization.refresh()
+        #expect(authorization.state == .ready)
+        #expect(helper.calls == [.ping, .ping], "The approval must stay as it is")
+    }
+
+    @Test func aHelperThatStaysUntrustedCanBeRegisteredAgain() async {
+        let helper = FakeHelper(status: .enabled, answers: true)
+        helper.untrusted = true
+        let start = ContinuousClock.now
+        var elapsed = 0
+        let authorization = PowerModeAuthorization(service: helper.service, now: { start + .seconds(elapsed) })
+        await authorization.refresh()
+        elapsed = 50
+        await authorization.refresh()
+        #expect(authorization.state == .failed)
+        elapsed = 58
+        await authorization.refresh()
+        #expect(authorization.state == .failed, "The result must not alternate with waiting")
+
+        helper.calls = []
+        await authorization.register()
+        #expect(helper.calls == [.ping, .unregister, .register, .ping])
         #expect(authorization.state == .ready)
     }
 
