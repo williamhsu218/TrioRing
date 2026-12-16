@@ -15,11 +15,22 @@ final class AudioDevicePicker {
     private(set) var pendingAirPodsMode: AirPodsListeningMode?
     private(set) var failedAirPodsMode = false
     private var gainDraft: (uid: String, value: Double)?
-    @ObservationIgnored private var gainWrite: Task<Void, Never>?
+    @ObservationIgnored private lazy var gainWriter = LatestValueWriter<InputGainRequest>(
+        interval: .milliseconds(35)
+    ) { [weak self] request in await self?.writeInputGain(request) }
     private var gainRevision = 0
     private var muteRevision = 0
     private var airPodsRevision = 0
     private var selectionGeneration = 0
+
+    typealias InputGainWrite = @Sendable (Double, AudioInputGain) async -> (accepted: Bool, gain: AudioInputGain?)
+
+    private struct InputGainRequest {
+        let value: Double
+        let target: AudioInputGain
+        let revision: Int
+        let write: InputGainWrite
+    }
 
     private struct AirPodsBatteryEntry {
         let battery: AirPodsBattery?
@@ -82,7 +93,7 @@ final class AudioDevicePicker {
         selectionGeneration += 1
         if direction == .input {
             gainRevision += 1
-            gainWrite?.cancel()
+            gainWriter.cancel()
             gainDraft = nil
             failedInputGain = false
             failedInputMute = false
@@ -113,24 +124,27 @@ final class AudioDevicePicker {
     }
 
     func setInputGain(_ value: Double, on gain: AudioInputGain, using monitor: AudioMonitor) {
+        setInputGain(value, on: gain) { await monitor.setInputGain($0, on: $1) }
+    }
+
+    func setInputGain(_ value: Double, on gain: AudioInputGain, write: @escaping InputGainWrite) {
         guard gain.canSet, pendingID == nil, inputGain?.uid == gain.uid else { return }
         failedInputGain = false
         gainRevision += 1
-        let revision = gainRevision
         gainDraft = (gain.uid, value)
-        gainWrite?.cancel()
-        gainWrite = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(35)) }
-            catch { return }
-            let result = await monitor.setInputGain(value, on: gain)
-            guard let self, revision == gainRevision, !Task.isCancelled else { return }
-            gainDraft = nil
-            updateInputGain(result.gain)
-            failedInputGain = !result.accepted && result.gain?.uid == gain.uid
-        }
+        gainWriter.submit(InputGainRequest(value: value, target: gain, revision: gainRevision, write: write))
     }
 
-    private func updateInputGain(_ gain: AudioInputGain?) {
+    private func writeInputGain(_ request: InputGainRequest) async {
+        let result = await request.write(request.value, request.target)
+        // Keep showing the draft until the newest value has been answered.
+        guard request.revision == gainRevision, !Task.isCancelled else { return }
+        gainDraft = nil
+        updateInputGain(result.gain)
+        failedInputGain = !result.accepted && result.gain?.uid == request.target.uid
+    }
+
+    func updateInputGain(_ gain: AudioInputGain?) {
         if gain?.uid != inputGain?.uid {
             failedInputGain = false
         }

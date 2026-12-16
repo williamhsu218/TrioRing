@@ -273,7 +273,7 @@ struct StatusPanel: View {
                 let wireless = store.network.showsWiFi
                 summaryRow(.network, settings: wireless ? .wifi : .network,
                            label: wireless ? "System Wi-Fi Settings…" : "System Network Settings…",
-                           wifiPower: wireless && preferences.showsWiFiPower ? store.network.wifiPowered : nil) {
+                           wifiPower: preferences.showsWiFiPower ? store.network.wifiPowered : nil) {
                     row(symbol: networkSymbol(wireless: wireless)) {
                         Text(networkTitle(wireless: wireless))
                             .font(.headline)
@@ -457,14 +457,17 @@ struct StatusPanel: View {
             ZStack {
                 Color.clear
                 if let wifiPower {
+                    let action = wifiPower ? Text("Turn Wi-Fi off") : Text("Turn Wi-Fi on")
                     Button(action: toggleWiFi) {
-                        Image(systemName: "power")
+                        // Next to an Ethernet title a bare power symbol would seem to switch Ethernet.
+                        Image(systemName: store.network.showsWiFi ? "power" : wifiPower ? "wifi" : "wifi.slash")
                             .font(.callout)
                             .foregroundStyle(wifiPower ? Color.accentColor : .secondary)
                             .frame(width: Self.summaryActionWidth, height: Self.summaryActionWidth)
                     }
                     .buttonStyle(PanelActionStyle())
-                    .accessibilityLabel(wifiPower ? Text("Turn Wi-Fi off") : Text("Turn Wi-Fi on"))
+                    .accessibilityLabel(action)
+                    .help(action)
                     .accessibilityIdentifier("RingABar.summary.wifiPower")
                     .disabled(store.wifiConnection.busy)
                 } else if section == .battery {
@@ -559,7 +562,7 @@ struct StatusPanel: View {
     }
 
     private var batteryTint: Color {
-        switch store.battery.accent {
+        switch store.battery.accent(criticalLevel: preferences.icon.criticalLevel) {
         case .charging: .green
         case .lowPower: .yellow
         case .critical: .red
@@ -622,9 +625,9 @@ struct StatusPanel: View {
                         .frame(width: 24, height: 24)
                         .accessibilityHidden(true)
                 }
-                if let device = store.audio.deviceID, store.audio.canSetVolume, let volume = store.audio.volume {
+                if let device = store.audio.deviceID, store.audio.canSetVolume, let volume = store.displayedAudio.volume {
                     volumeSlider(device: device, volume: volume).id(device)
-                    audioDisclosure(percent: store.audio.percent)
+                    audioDisclosure(percent: store.displayedAudio.percent)
                 } else {
                     audioDisclosure(percent: nil)
                 }
@@ -743,9 +746,9 @@ struct StatusPanel: View {
 
     private func volumeSlider(device: UInt32, volume: Double) -> some View {
         Slider(value: Binding(
-            get: { store.audio.deviceID == device ? store.audio.volume ?? volume : volume },
+            get: { store.audio.deviceID == device ? store.displayedAudio.volume ?? volume : volume },
             set: { newValue in
-                let previousStep = lastVolumeHapticStep ?? VolumeHaptics.step(for: store.audio.volume ?? volume)
+                let previousStep = lastVolumeHapticStep ?? VolumeHaptics.step(for: store.displayedAudio.volume ?? volume)
                 lastVolumeHapticStep = VolumeHaptics.performIfStepChanged(
                     from: previousStep, to: newValue, reduceMotion: reduceMotion
                 )
@@ -773,7 +776,7 @@ struct StatusPanel: View {
     }
 
     private var audioControls: some View {
-        let audio = store.audio
+        let audio = store.displayedAudio
         return VStack(alignment: .leading, spacing: 5) {
             if let device = audio.deviceID, audio.canSetVolume, let volume = audio.volume {
                 HStack(spacing: 8) {

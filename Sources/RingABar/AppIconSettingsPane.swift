@@ -143,7 +143,7 @@ struct AppIconSettingsPane: View {
                                id: "RingABar.settings.batteryColors")
                 if preferences.icon.usesBatteryColors {
                     SettingsRule()
-                    slider("Critical battery level", "The battery arc turns red below this level.",
+                    slider("Critical battery level", "The battery arc and the panel icon turn red below this level.",
                            symbol: "battery.25percent", tint: .red, value: $preferences.icon.criticalLevel,
                            range: IconPreferences.criticalLevels, suffix: "%", id: "icon.criticalLevel")
                 }

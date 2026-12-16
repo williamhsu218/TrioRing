@@ -2,31 +2,51 @@ import AppKit
 
 @MainActor
 final class VolumeScrollController {
+    static let writeInterval = Duration.milliseconds(30)
+    /// Some devices report a new level a moment after accepting it.
+    static let settleInterval = Duration.milliseconds(200)
+
     private let store: StatusStore
     private let preferences: Preferences
-    private let audio: AudioMonitor
     private let panel: AnchoredPanel
-    private var volumeWrite: Task<Void, Never>?
-    private var queuedVolume: (value: Double, device: UInt32)?
+    private let applyMute: @MainActor (Bool, UInt32) -> Void
+    private let pause: LatestValueWriter<AudioVolumeDraft>.Pause
+    private let writer: LatestValueWriter<AudioVolumeDraft>
+    private var settling: Task<Void, Never>?
 
-    init(store: StatusStore, preferences: Preferences, audio: AudioMonitor, panel: AnchoredPanel) {
+    init(store: StatusStore, preferences: Preferences, panel: AnchoredPanel,
+         pause: LatestValueWriter<AudioVolumeDraft>.Pause? = nil,
+         setVolume: @escaping @MainActor (Double, UInt32) async -> Void,
+         setMuted: @escaping @MainActor (Bool, UInt32) -> Void) {
         self.store = store
         self.preferences = preferences
-        self.audio = audio
         self.panel = panel
+        self.pause = pause ?? { try await Task.sleep(for: $0) }
+        applyMute = setMuted
+        writer = LatestValueWriter(interval: Self.writeInterval, pause: pause) { draft in
+            await setVolume(draft.value, draft.deviceID)
+        }
+        writer.onIdle = { [weak self] in self?.settle() }
     }
 
     func scheduleVolume(_ value: Double, on device: UInt32) {
-        queuedVolume = (value, device)
-        volumeWrite?.cancel()
-        volumeWrite = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(20))
-            } catch {
-                return
-            }
-            self?.queuedVolume = nil
-            self?.audio.setVolume(value, on: device)
+        let draft = AudioVolumeDraft(deviceID: device, value: value)
+        settling?.cancel()
+        store.volumeDraft = draft
+        writer.submit(draft)
+    }
+
+    /// Muting wins over a level that is still waiting, which would otherwise unmute again.
+    func setMuted(_ muted: Bool, on device: UInt32) {
+        if muted { cancel() }
+        applyMute(muted, device)
+    }
+
+    private func settle() {
+        settling = Task { [weak self, pause] in
+            try? await pause(Self.settleInterval)
+            guard !Task.isCancelled else { return }
+            self?.store.volumeDraft = nil
         }
     }
 
@@ -39,11 +59,10 @@ final class VolumeScrollController {
         guard showsOutput, !sliderOnly || store.pointerOverOutputSlider,
               preferences.scrollToAdjustVolume, !preferences.hiddenSections.contains(.audio),
               panel.frame.contains(pointer),
-              store.audio.canSetVolume, let device = store.audio.deviceID, let level = store.audio.volume,
+              store.audio.canSetVolume, let device = store.audio.deviceID, let current = store.displayedAudio.volume,
               abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return false }
         if !event.momentumPhase.isEmpty { return true }
 
-        let current = queuedVolume.flatMap { $0.device == device ? $0.value : nil } ?? level
         let scroll = preferences.naturalVolumeScroll && event.isDirectionInvertedFromDevice
             ? -event.scrollingDeltaY : event.scrollingDeltaY
         let delta = event.hasPreciseScrollingDeltas ? scroll / 240 : (scroll > 0 ? 1.0 / 16 : -1.0 / 16)
@@ -63,8 +82,8 @@ final class VolumeScrollController {
     }
 
     func cancel() {
-        volumeWrite?.cancel()
-        volumeWrite = nil
-        queuedVolume = nil
+        settling?.cancel()
+        writer.cancel()
+        store.volumeDraft = nil
     }
 }

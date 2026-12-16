@@ -223,6 +223,68 @@ struct PanelUXRenderTests {
         }
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
+    func ethernetKeepsTheWiFiSwitchOnThePageAndInTheSummary() throws {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.accessory)
+        let suite = "TrioRingTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        preferences.showsVPN = false
+        preferences.showsPowerMode = false
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("dist/verification-ui-ux")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let network = NetworkMonitor(onChange: { _ in })
+        let access = WiFiLocationAccess()
+
+        for (name, powered, switchCount) in [("on", true, 1), ("off", false, 1), ("no-hardware", nil, 0)] as [(String, Bool?, Int)] {
+            let store = StatusStore()
+            store.battery = .battery(.init(percent: 80, pluggedIn: true, chargeLimit: 80))
+            store.network = .init(path: .ethernet, primaryPath: .ethernet, interfaceName: "en4",
+                                  physicalInterfaceName: "en4", wifiPowered: powered)
+            store.audio = .init(deviceID: 1, deviceName: "Studio Speakers", volume: 0.63, muted: false,
+                                canSetVolume: true, canMute: true)
+            let cache = NetworkPageCache()
+            cache.prepare(identity: NetworkPageIdentity(status: store.network, locationAllowed: access.allowed))
+            cache.details = NetworkDetails(interface: "en4", ipv4: "192.0.2.10", ipv6: nil, router: "192.0.2.1",
+                                           dns: ["192.0.2.1"], systemProxy: nil, activeVPNs: [], wifiChannel: nil,
+                                           wifiBand: nil, wifiRate: nil, wifiNoise: nil)
+            let summary = StatusPanel(store: store, preferences: preferences, network: network,
+                audio: AudioMonitor(onChange: { _ in }), batteryActions: BatteryActions(defaults: defaults), wifiAccess: access,
+                onVolume: { _, _ in }, onMute: { _, _ in }, onClose: {}, onSettings: {}, onBatterySettings: {},
+                onNetworkSettings: {}, onAudioSettings: {}, onAbout: {}, onHeight: { _, _, _, _ in }, onQuit: {},
+                onSystemSettings: { _ in })
+            try snapshot(summary.frame(width: 330, height: 300), size: .init(width: 330, height: 300), scheme: .light,
+                         to: root.appendingPathComponent("ethernet-summary-wifi-\(name).png"))
+            let page = EthernetPageFixture(store: store, preferences: preferences, network: network, access: access, cache: cache)
+            try snapshot(page, size: .init(width: 330, height: 480), scheme: .light,
+                         to: root.appendingPathComponent("ethernet-page-wifi-\(name).png")) { hosting in
+                #expect(switches(in: hosting).count == switchCount)
+            }
+        }
+    }
+
+    private struct EthernetPageFixture: View {
+        let store: StatusStore
+        let preferences: Preferences
+        let network: NetworkMonitor
+        let access: WiFiLocationAccess
+        let cache: NetworkPageCache
+        @FocusState private var focus: PanelNavigationFocus?
+
+        var body: some View {
+            NetworkPage(store: store, preferences: preferences, monitor: network, access: access,
+                        height: PanelHeightReporter(layout: store.panelLayout, presentation: 0, ready: true,
+                                                    onHeight: { _, _, _, _ in }),
+                        navigationFocus: $focus, onBack: {}, onOpenSettings: { _ in }, onOpenAppSettings: {},
+                        onTogglePower: {}, cache: cache)
+                .frame(width: 330, height: 480)
+        }
+    }
+
     private func snapshotTitled<V: View>(
         _ view: V,
         size: CGSize,

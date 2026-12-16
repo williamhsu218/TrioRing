@@ -37,9 +37,9 @@ enum BatteryStatus: Equatable {
         }
     }
 
-    var accent: BatteryAccent? {
+    func accent(criticalLevel: Int) -> BatteryAccent? {
         guard let reading else { return nil }
-        if reading.percent < 20 { return .critical }
+        if reading.percent < criticalLevel { return .critical }
         if reading.lowPower { return .lowPower }
         if reading.charging { return .charging }
         return nil
@@ -108,9 +108,13 @@ struct NetworkStatus: Equatable, Sendable {
         primaryPath ?? (hasWiredUnderlay ? .ethernet : path)
     }
 
+    /// Whether the panel presents this connection as Wi-Fi.
     var showsWiFi: Bool {
         effectivePath == .wifi || (effectivePath != .ethernet && wifiPowered != nil)
     }
+
+    /// Wi-Fi power and the network list stay available while Ethernet is the primary route.
+    var offersWiFiControls: Bool { showsWiFi || wifiPowered != nil }
 }
 
 struct VPNStatus: Equatable, Sendable {
@@ -142,4 +146,10 @@ struct AudioStatus: Equatable, Sendable {
     var percent: Int? {
         volume.map { Int(($0 * 100).rounded()) }
     }
+}
+
+/// A level the user chose that the device has not reported back yet.
+struct AudioVolumeDraft: Equatable, Sendable {
+    let deviceID: UInt32
+    let value: Double
 }

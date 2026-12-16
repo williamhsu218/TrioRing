@@ -48,17 +48,8 @@ struct StatusIcon: Equatable {
     init(battery: BatteryStatus, network: NetworkStatus, audio: AudioStatus, preferences: IconPreferences,
          inputSource: String? = nil, systemWatts: Int? = nil) {
         self.preferences = preferences
-        if preferences.usesBatteryColors, let reading = battery.reading {
-            if reading.percent < preferences.criticalLevel {
-                batteryAccent = .critical
-            } else if reading.lowPower {
-                batteryAccent = .lowPower
-            } else {
-                batteryAccent = reading.charging && !preferences.monochromeCharging ? .charging : nil
-            }
-        } else {
-            batteryAccent = nil
-        }
+        let accent = preferences.usesBatteryColors ? battery.accent(criticalLevel: preferences.criticalLevel) : nil
+        batteryAccent = accent == .charging && preferences.monochromeCharging ? nil : accent
 
         switch battery {
         case .unavailable:
@@ -227,7 +218,8 @@ struct StatusIcon: Equatable {
             context.textPosition = CGPoint(x: baseline.x - bounds.midX, y: baseline.y)
             CTLineDraw(line, context)
         case .bolt:
-            context.setFillColor(batteryAccent == .charging ? NSColor.systemGreen.cgColor : color)
+            // The menu bar draws markers in its template layer, so a tint here would only reach previews.
+            context.setFillColor(color)
             context.addPath(StatusIconGeometry.batteryChargingBolt(scale: Self.boltScale * scale))
             context.fillPath()
         case .plug:

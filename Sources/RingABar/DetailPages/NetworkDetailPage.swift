@@ -38,7 +38,10 @@ struct NetworkPage: View {
         let refresh: Int
     }
 
+    /// Wi-Fi is the connection this page describes.
     private var wifi: Bool { store.network.showsWiFi }
+    /// Wi-Fi can be switched and joined, including while Ethernet is the primary route.
+    private var wifiControls: Bool { store.network.offersWiFiControls }
 
     var body: some View {
         // A selection from the bottom of a long list must reveal the prompt,
@@ -52,7 +55,7 @@ struct NetworkPage: View {
                 .help("Open App Network Settings")
                 .accessibilityLabel("Open App Network Settings")
                 .accessibilityIdentifier("RingABar.network.appSettingsShortcut")
-                if wifi {
+                if wifiControls {
                     Button {
                         monitor.refresh()
                         refresh += 1
@@ -68,8 +71,20 @@ struct NetworkPage: View {
             }
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                if wifi { wifiContent }
-                else { connectionDisclosure }
+                if wifi { wifiPower }
+                // Above the Ethernet details too, where a prompt is in view after scrolling
+                // to the top. One position keeps a typed password if the cable is unplugged.
+                if wifiControls {
+                    WiFiConnectionView(controller: connection, onOpenSettings: { onOpenSettings(.wifi) })
+                }
+                connectionDisclosure
+                if wifiControls {
+                    if !wifi {
+                        Divider()
+                        wifiPower
+                    }
+                    wifiNetworks
+                }
                 Divider()
                 if wifi {
                     DetailSettingsLink("System Wi-Fi Settings…", id: "RingABar.network.systemSettings", action: { onOpenSettings(.wifi) })
@@ -92,7 +107,7 @@ struct NetworkPage: View {
         }
         .task(id: ScanRequest(identity: identity, refresh: refresh)) {
             cache.prepare(identity: identity)
-            guard access.allowed, store.network.wifiPowered == true, wifi else {
+            guard access.allowed, store.network.wifiPowered == true else {
                 cache.nearby = nil
                 scanning = false
                 return
@@ -137,12 +152,12 @@ struct NetworkPage: View {
         // height of the ordinary network layout for the next presentation.
         guard connection.phase == .idle else { return false }
         let connectionReady = !store.connectionDetailsExpanded || details != nil
-        if !wifi { return connectionReady }
+        if !wifiControls { return connectionReady }
         let wifiReady = !access.allowed || store.network.wifiPowered != true || nearby != nil || scanFailed
         return wifiReady && connectionReady
     }
 
-    @ViewBuilder private var wifiContent: some View {
+    @ViewBuilder private var wifiPower: some View {
         if preferences.showsWiFiPower {
             Toggle("Wi-Fi", isOn: Binding(get: { store.network.wifiPowered == true }, set: { _ in onTogglePower() }))
                 .toggleStyle(.switch)
@@ -153,8 +168,9 @@ struct NetworkPage: View {
         if store.network.wifiPowerFailed {
             Text("Could not change Wi-Fi power").font(.caption).foregroundStyle(.red)
         }
-        WiFiConnectionView(controller: connection, onOpenSettings: { onOpenSettings(.wifi) })
-        connectionDisclosure
+    }
+
+    @ViewBuilder private var wifiNetworks: some View {
         if store.network.wifiPowered == false {
             Text("Wi-Fi is off").font(.caption).foregroundStyle(.secondary)
         } else if !access.allowed {

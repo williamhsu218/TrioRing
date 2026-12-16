@@ -165,10 +165,12 @@ final class WiFiConnectionController {
         phase = .passwordRequired(row, nil)
     }
 
-    func dismissPrompt() {
-        guard case .passwordRequired = phase else { return }
+    @discardableResult
+    func dismissPrompt() -> Bool {
+        guard case .passwordRequired = phase else { return false }
         cancelAutoDismiss()
         phase = .idle
+        return true
     }
 
     func clearResult() {
