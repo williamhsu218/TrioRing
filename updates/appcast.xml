@@ -6,21 +6,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.45</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.45</link>
-      <description sparkle:format="markdown"><![CDATA[面板换成了更清透的 Liquid Glass。压在白色窗口上时，也能看到后面的文字和图片。
+      <title>TrioRing 0.7.46</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.46</link>
+      <description sparkle:format="markdown"><![CDATA[现在可以自己调整面板的透明度了。
 
-- 上一版的透明效果在白色窗口上几乎看不出来，这一版修正了。
-- 面板里的灰色小字加深了，不容易和透上来的内容混在一起。
-- 想要实色背景，可以开启系统的「减少透明度」。]]></description>
-      <pubDate>Wed, 16 Dec 2026 06:19:29 +0000</pubDate>
-      <sparkle:version>57</sparkle:version>
-      <sparkle:shortVersionString>0.7.45</sparkle:shortVersionString>
+- 打开「设置 → 状态面板」，拖动「面板透明度」。0% 是实色，数值越大越透。
+- 滑杆上方有实时预览，边拖边看效果。
+- 默认 50%，和上一版的效果相同。]]></description>
+      <pubDate>Wed, 16 Dec 2026 06:45:49 +0000</pubDate>
+      <sparkle:version>58</sparkle:version>
+      <sparkle:shortVersionString>0.7.46</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.45/TrioRing-0.7.45-arm64.dmg" length="3369730" type="application/octet-stream" sparkle:edSignature="2O79vMsECz6o6H3IZ3o9LziwbYjEOYRDdtOZ4IsRxxBx7G3/0FA+oA5FQweenrpLlU45oCFxOH1T2UdHkl0kBQ=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.46/TrioRing-0.7.46-arm64.dmg" length="3386165" type="application/octet-stream" sparkle:edSignature="Jf7Hz2jpt9tJ1Pu0Lo+J+EMXIEmmoVEtJ1OddP9zZlww4tlW0MmoylVKvikSl1REgaMIg0MnM8GSMPOz8UCkDw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: SDmwk42HnXSitrkJm4dCEdY1wOFklVDoqptlj6GyW6VkEXLDo9nsNJXYZrsx2ORWKq9mmVXDDnq8LLrbcrC2Bg==
-length: 1673
+edSignature: A5cNnLgt9CLLjoV9g1kWrsy1naw5ZBCky3uLVMtZbtCIUHSrdizuvPMvx4Hkkllc8xvTry+8hQdnPit8d9MGCA==
+length: 1579
 -->
