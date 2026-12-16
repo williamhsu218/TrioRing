@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$#" != 2 ]]; then
-  echo "Usage: $0 path/to/Sparkle/bin path/to/TrioRing-<version>-arm64.dmg" >&2
+if [[ "$#" != 3 ]]; then
+  echo "Usage: $0 path/to/Sparkle/bin path/to/TrioRing-<version>-arm64.dmg path/to/notes.md" >&2
   exit 2
 fi
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$PROJECT_DIR/script/signature.sh"
+# Shown in the update window, so it must say what changed.
+[[ -f "$3" ]] || { echo "No release notes at $3" >&2; exit 1; }
+NOTES="$(cat "$3")"
+[[ "$NOTES" =~ [^[:space:]] ]] || { echo "The release notes in $3 are empty." >&2; exit 1; }
+# Split a literal end marker so that it cannot close the CDATA section early.
+NOTES="${NOTES//]]>/]]]]><![CDATA[>}"
 SPARKLE_BIN="$(cd "$1" && pwd -P)"
 DMG="$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")"
 ACCOUNT=com.willhsu.ring-a-bar
@@ -26,7 +33,7 @@ trap cleanup EXIT
 hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "$DMG" >/dev/null
 APP="$MOUNT/TrioRing.app"
 PLIST="$APP/Contents/Info.plist"
-codesign --verify --deep --strict "$APP"
+require_release_signature "$APP"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")
 BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")
 MINIMUM=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$PLIST")
@@ -49,7 +56,7 @@ cat > "$STAGING/appcast.xml" <<EOF
     <item>
       <title>TrioRing $VERSION</title>
       <link>$RELEASE/tag/v$VERSION</link>
-      <description>See the GitHub release for what's new.</description>
+      <description sparkle:format="markdown"><![CDATA[$NOTES]]></description>
       <pubDate>$DATE</pubDate>
       <sparkle:version>$BUILD</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
