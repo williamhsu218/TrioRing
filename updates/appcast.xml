@@ -6,17 +6,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.40</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.40</link>
-      <description>See the GitHub release for what's new.</description>
-      <pubDate>Wed, 16 Dec 2026 02:28:30 +0000</pubDate>
-      <sparkle:version>52</sparkle:version>
-      <sparkle:shortVersionString>0.7.40</sparkle:shortVersionString>
+      <title>TrioRing 0.7.41</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.41</link>
+      <description sparkle:format="markdown"><![CDATA[选中 AirPods 时，面板会直接写出当前的聆听模式，不用再靠图标猜。
+
+- 电池页去掉了重复的电量和设置入口，内容更紧凑。
+- 能点的文字旁边多了箭头或定位图标，一眼就能看出来。
+- 连不上电量模式助手时，点「重试」会重新注册助手，不再只是重连一次。
+- 音频设备列表在插拔或切换设备后才刷新，不再每隔几秒重读一遍。
+- 修复了每次切换输出设备都会残留后台监听的问题。
+- 更新窗口现在会直接显示这一版改了什么。]]></description>
+      <pubDate>Wed, 16 Dec 2026 03:32:08 +0000</pubDate>
+      <sparkle:version>53</sparkle:version>
+      <sparkle:shortVersionString>0.7.41</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.40/TrioRing-0.7.40-arm64.dmg" length="3323497" type="application/octet-stream" sparkle:edSignature="oNbvxOqPi5a7gnbNRDWwyB4WnAR+g5T8m48mKnCAh7eCLk8bNsYVxEWb4t0r6SI14PdwWHohqUmDXZ0wVDpkAw=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.41/TrioRing-0.7.41-arm64.dmg" length="3350393" type="application/octet-stream" sparkle:edSignature="DuXctLkDKV0fUAkEDNbhddFM+ztPDMh9JBZe8FVzSja7JbyEt6XFrMeVjaYK+nJHxZZlWdcRvocJxllB/Sc3BQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 2pOIiPpD/r6My80PpQRzoKa3pUWW/K2TWxidgw1MAUtQEl5z51oG71LGzcYi22PWUShkNzGQdHi+anI9RMgyAw==
-length: 1323
+edSignature: hJUfYBoaRktQ3ZniVD2yvvMtS2k7Tx8qu97SIj9LBbbOJQ7VLF7MRnd5+EjZPDsd9omLjmvFThPRyryXQs97Aw==
+length: 1891
 -->
