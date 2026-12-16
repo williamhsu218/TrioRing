@@ -6,21 +6,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.42</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.42</link>
-      <description sparkle:format="markdown"><![CDATA[AirPods 聆听模式恢复成纯图标，去掉了 0.7.41 多加的那行文字。
+      <title>TrioRing 0.7.43</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.43</link>
+      <description sparkle:format="markdown"><![CDATA[修复了更新后马上打开面板时，连不上电量模式助手的问题。
 
-- 高亮的图标就是当前模式。
-- 把鼠标停在图标上，仍能看到模式的全称。
-- 0.7.41 的其他改进都保留。]]></description>
-      <pubDate>Wed, 16 Dec 2026 03:50:37 +0000</pubDate>
-      <sparkle:version>54</sparkle:version>
-      <sparkle:shortVersionString>0.7.42</sparkle:shortVersionString>
+- 现在会自动重新连接，不用点「重试」。
+- 这次从旧版更新后，如果马上打开面板，可能要等大约 50 秒才会连上。以后的更新会立即连上。]]></description>
+      <pubDate>Wed, 16 Dec 2026 04:16:15 +0000</pubDate>
+      <sparkle:version>55</sparkle:version>
+      <sparkle:shortVersionString>0.7.43</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.42/TrioRing-0.7.42-arm64.dmg" length="3349859" type="application/octet-stream" sparkle:edSignature="vuWlR7pWF0GXUWQR9IskBVuBk/b2F0iat7dwcFUSy5x0fgNxusXmj+tNOr9RTpbTMYveHXdkIhz7l9e84JZmAg=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.43/TrioRing-0.7.43-arm64.dmg" length="3367009" type="application/octet-stream" sparkle:edSignature="LvwLn2sD/X7uyw3kxjuLRE6hONc9F+ygWmC17qYC47JlSY2CBfTJkwYsFSbCxbCdsXLHyzT4Gy+WUzHux5X9BQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: CZJuI7wpPTESL9FmeEeuHpifKsvt7+VSEM0ORUAJSQGbM1xSkKI3zjottw/NTeEsU2WgkuKsE+BrlkfeH+bXDQ==
-length: 1542
+edSignature: PFv0YIXQwrX+RrIiJT260g88MDGXwCCYM48FhVM4LhYFD1huREuZCllaY+KudNisWSZ3xNQqvc7VhfXQVfADBw==
+length: 1592
 -->
