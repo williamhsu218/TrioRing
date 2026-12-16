@@ -6,20 +6,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.43</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.43</link>
-      <description sparkle:format="markdown"><![CDATA[修复了更新后马上打开面板时，连不上电量模式助手的问题。
+      <title>TrioRing 0.7.44</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.44</link>
+      <description sparkle:format="markdown"><![CDATA[面板现在有明显的 Liquid Glass 透明感，能透出后面的桌面和窗口。
 
-- 现在会自动重新连接，不用点「重试」。
-- 这次从旧版更新后，如果马上打开面板，可能要等大约 50 秒才会连上。以后的更新会立即连上。]]></description>
-      <pubDate>Wed, 16 Dec 2026 04:16:15 +0000</pubDate>
-      <sparkle:version>55</sparkle:version>
-      <sparkle:shortVersionString>0.7.43</sparkle:shortVersionString>
+- 系统的玻璃浓淡设置现在对面板也有明显效果。
+- 面板里的蓝色和红色文字、图标调整了深浅，在透明背景上更容易看清。
+- 开启系统的「减少透明度」后，面板仍使用实色背景。]]></description>
+      <pubDate>Wed, 16 Dec 2026 05:52:00 +0000</pubDate>
+      <sparkle:version>56</sparkle:version>
+      <sparkle:shortVersionString>0.7.44</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.43/TrioRing-0.7.43-arm64.dmg" length="3367009" type="application/octet-stream" sparkle:edSignature="LvwLn2sD/X7uyw3kxjuLRE6hONc9F+ygWmC17qYC47JlSY2CBfTJkwYsFSbCxbCdsXLHyzT4Gy+WUzHux5X9BQ=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.44/TrioRing-0.7.44-arm64.dmg" length="3367825" type="application/octet-stream" sparkle:edSignature="51qy2OVt53pr9fKYtAFbeTowxyKQxbBVvXs+FNbkpIAonBF31j8tP2T/zfin7bBu5lV4utxqeODYVe1FYrCjAg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: PFv0YIXQwrX+RrIiJT260g88MDGXwCCYM48FhVM4LhYFD1huREuZCllaY+KudNisWSZ3xNQqvc7VhfXQVfADBw==
-length: 1592
+edSignature: dP9okDmin1tLft8GiyzI7TBMTmWA7e7DjsiEcie1MrkTABGn3mq5pHxhZCsYqVbSMpi8iIesok35ihMIc3NIDA==
+length: 1650
 -->
