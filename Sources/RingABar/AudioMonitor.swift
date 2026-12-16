@@ -78,15 +78,39 @@ final class AudioMonitor: @unchecked Sendable {
         queue.async { self.publish() }
     }
 
-    func setVolume(_ value: Double, on device: AudioDeviceID) {
+    /// Returns after the device accepted or rejected the level and the new state was published.
+    func setVolume(_ value: Double, on device: AudioDeviceID) async {
         guard value.isFinite else { return }
-        queue.async {
-            defer { self.publish() }
-            guard self.defaultDevice() == device,
-                  let address = self.volumeControl(on: device).writableAddress,
-                  self.defaultDevice() == device else { return }
-            self.controlFailed = !self.write(Float32(min(max(value, 0), 1)), to: address, on: device)
+        await withCheckedContinuation { continuation in
+            queue.async {
+                self.applyVolume(min(max(value, 0), 1), on: device)
+                self.publish()
+                continuation.resume()
+            }
         }
+    }
+
+    private func applyVolume(_ level: Double, on device: AudioDeviceID) {
+        guard defaultDevice() == device,
+              let address = volumeControl(on: device).writableAddress,
+              defaultDevice() == device else { return }
+        guard write(Float32(level), to: address, on: device) else {
+            controlFailed = true
+            return
+        }
+        // Set the level first so unmuting never plays at the previous one.
+        let unmutes = Self.unmutes(atLevel: level, muted: readMuted(on: device),
+                                   canMute: isSettable(muteAddress, on: device))
+        controlFailed = unmutes && !write(UInt32(0), to: muteAddress, on: device)
+    }
+
+    /// Like the system volume keys, choosing an audible level ends mute.
+    static func unmutes(atLevel level: Double, muted: Bool?, canMute: Bool) -> Bool {
+        level > 0 && muted == true && canMute
+    }
+
+    private func readMuted(on device: AudioDeviceID) -> Bool? {
+        read(UInt32(0), at: muteAddress, on: device).map { $0 != 0 }
     }
 
     func setMuted(_ muted: Bool, on device: AudioDeviceID) {
@@ -437,7 +461,7 @@ final class AudioMonitor: @unchecked Sendable {
 
         let name = deviceName(device)
         let volume = volumeControl(on: device)
-        let muted = read(UInt32(0), at: muteAddress, on: device).map { $0 != 0 }
+        let muted = readMuted(on: device)
         guard defaultDevice() == device else { return }
 
         let transport = read(UInt32(0), at: transportAddress, on: device)

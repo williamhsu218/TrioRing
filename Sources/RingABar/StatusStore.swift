@@ -9,6 +9,7 @@ final class StatusStore {
     var battery = BatteryStatus.unavailable
     var network = NetworkStatus()
     var audio = AudioStatus()
+    var volumeDraft: AudioVolumeDraft?
     var vpn = VPNStatus()
     var localIP: String?
     var maximumMenuBarIconSize = IconPreferences.menuBarSizes.upperBound
@@ -43,6 +44,13 @@ final class StatusStore {
     var settingsCategory: SettingsCategory? = .icon
     var settingsVisible = false
 
+    /// Audio state for the panel. The slider follows the pointer while writes catch up.
+    var displayedAudio: AudioStatus {
+        var status = audio
+        if let volumeDraft, volumeDraft.deviceID == audio.deviceID { status.volume = volumeDraft.value }
+        return status
+    }
+
     var connectionDetailsExpanded: Bool {
         get { connectionDisclosureOverride ?? !network.showsWiFi }
         set { connectionDisclosureOverride = newValue }
@@ -53,7 +61,7 @@ final class StatusStore {
         case .summary: .summary(audioExpanded: audioExpanded, allOutputs: audioExpanded && showsAllSummaryOutputs)
         case .details(.battery): .battery(readingsExpanded: batteryReadingsExpanded)
         case .details(.network):
-            .network(wifi: network.showsWiFi, expanded: connectionDetailsExpanded,
+            .network(wifi: network.offersWiFiControls, expanded: connectionDetailsExpanded,
                      more: network.showsWiFi && connectionDetailsExpanded && showsMoreConnectionDetails)
         case .details(.audio):
             .audio(direction: audioDirection, inputExpanded: audioDirection == .input && inputDevicesExpanded)
@@ -70,6 +78,13 @@ final class StatusStore {
             summaryReturnFocus = nil
         }
         page = destination
+    }
+
+    /// Lets Esc cancel the password prompt before it closes the panel. A join started
+    /// earlier can ask for a password off screen, where it must not take the key.
+    func cancelVisibleWiFiPrompt() -> Bool {
+        guard page == .details(.network) else { return false }
+        return wifiConnection.dismissPrompt()
     }
 
     func statusIcon(_ preferences: IconPreferences) -> StatusIcon {

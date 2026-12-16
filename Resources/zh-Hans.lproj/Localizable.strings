@@ -355,7 +355,7 @@
 "Monochrome charging" = "充电时使用单色";
 "Use the system foreground color for normal charging." = "正常充电时使用系统前景色。";
 "Critical battery level" = "电量过低阈值";
-"The battery arc turns red below this level." = "低于此电量时，电池圆环变红。";
+"The battery arc and the panel icon turn red below this level." = "低于此电量时，电池圆环和面板图标变红。";
 "Bluetooth Device" = "蓝牙设备";
 "Current Input Source" = "当前输入法";
 "Battery Percentage" = "电池百分比";

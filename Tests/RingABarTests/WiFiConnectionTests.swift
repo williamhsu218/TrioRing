@@ -45,6 +45,22 @@ struct WiFiConnectionTests {
         #expect(controller.phase == .idle)
     }
 
+    @Test func escapeCancelsOnlyAPasswordPromptThatIsOnScreen() {
+        let store = StatusStore()
+        store.navigate(to: .details(.network))
+        #expect(!store.cancelVisibleWiFiPrompt(), "Without a prompt Esc still closes the panel")
+        store.wifiConnection.requestPassword(for: secured)
+        #expect(store.cancelVisibleWiFiPrompt())
+        #expect(store.wifiConnection.phase == .idle)
+        #expect(!store.cancelVisibleWiFiPrompt(), "A second Esc closes the panel")
+
+        // A join can ask for its password after the user went back to the summary.
+        store.wifiConnection.requestPassword(for: secured)
+        store.navigate(to: .summary)
+        #expect(!store.cancelVisibleWiFiPrompt())
+        #expect(store.wifiConnection.phase == .passwordRequired(secured, nil))
+    }
+
     @Test func openAndSavedNetworksJoinWithoutAnUnnecessaryPasswordPrompt() async {
         for network in [open, secured] {
             let joiner = RecordingWiFiJoiner()

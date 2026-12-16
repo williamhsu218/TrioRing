@@ -46,9 +46,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     private lazy var updaterState = UpdaterState(updater: updater.updater)
     private let updateBadge = StatusIconAccentView()
 
-    private lazy var volumeScroll = VolumeScrollController(
-        store: store, preferences: preferences, audio: audio, panel: panel
-    )
+    private lazy var volumeScroll = makeVolumeScroll()
 
     private lazy var globalShortcut = GlobalShortcutController(preferences: preferences, backend: CarbonShortcutBackend()) { [weak self] in
         self?.togglePanelFromShortcut()
@@ -72,6 +70,14 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     }
     private lazy var audio = AudioMonitor { [weak self] status in
         DispatchQueue.main.async { self?.updateAudio(status) }
+    }
+
+    private func makeVolumeScroll() -> VolumeScrollController {
+        VolumeScrollController(
+            store: store, preferences: preferences, panel: panel,
+            setVolume: { [audio] value, device in await audio.setVolume(value, on: device) },
+            setMuted: { [audio] muted, device in audio.setMuted(muted, on: device) }
+        )
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -141,7 +147,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             batteryActions: batteryActions,
             wifiAccess: wifiAccess,
             onVolume: { [weak self] value, device in self?.volumeScroll.scheduleVolume(value, on: device) },
-            onMute: { [weak self] muted, device in self?.audio.setMuted(muted, on: device) },
+            onMute: { [weak self] muted, device in self?.volumeScroll.setMuted(muted, on: device) },
             onClose: { [weak self] in self?.closePanel(animated: true) },
             onSettings: { [weak self] in self?.openSettings() },
             onBatterySettings: { [weak self] in self?.showSettings(.battery) },
@@ -334,6 +340,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
                         }
                     }
                     guard event.keyCode == 53 else { return false }
+                    if self.store.cancelVisibleWiFiPrompt() { return true }
                     self.closePanel(animated: true)
                     return true
                 }

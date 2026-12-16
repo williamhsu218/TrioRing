@@ -97,6 +97,27 @@ struct NetworkStatusTests {
         #expect(resolvedTunnelOnly.primaryPath == .tunnel)
     }
 
+    @Test @MainActor func ethernetKeepsWiFiControlsWithoutBeingPresentedAsWiFi() {
+        let wired = NetworkStatus(path: .ethernet, primaryPath: .ethernet, interfaceName: "en4", wifiPowered: true)
+        #expect(!wired.showsWiFi)
+        #expect(wired.offersWiFiControls)
+        var wiredWiFiOff = wired
+        wiredWiFiOff.wifiPowered = false
+        #expect(wiredWiFiOff.offersWiFiControls, "Wi-Fi that is off must still be possible to turn on")
+        var noWiFiHardware = wired
+        noWiFiHardware.wifiPowered = nil
+        #expect(!noWiFiHardware.offersWiFiControls)
+        #expect(NetworkStatus(path: .wifi, primaryPath: .wifi, wifiPowered: true).offersWiFiControls)
+
+        let store = StatusStore()
+        store.navigate(to: .details(.network))
+        store.network = wired
+        // Ethernet details stay open by default, and the page reserves room for the network list.
+        #expect(store.panelLayout == .network(wifi: true, expanded: true, more: false))
+        store.network = noWiFiHardware
+        #expect(store.panelLayout == .network(wifi: false, expanded: true, more: false))
+    }
+
     @Test @MainActor func statusIconUsesPrimaryRouteInsteadOfTunnelOverlay() throws {
         _ = NSApplication.shared
         let preferences = IconPreferences()
