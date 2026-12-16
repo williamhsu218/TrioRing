@@ -52,10 +52,10 @@ TRIORING_RENDER_UI=1 swift test --filter PanelUXRenderTests
 
 ### 发布更新
 
-用与上一版相同的 Apple 签名身份构建 App，再运行 `./script/package.sh`。DMG 上传到对应版本的 GitHub Release 后，生成并提交更新源。
+用与上一版相同的 Apple 签名身份构建 App，再运行 `./script/package.sh`。DMG 上传到对应版本的 GitHub Release 后，生成并提交更新源。`notes.md` 是这一版的更新内容，会显示在 App 的更新窗口里。
 
 ```bash
-./script/make_appcast.sh /path/to/Sparkle/bin dist/TrioRing-0.7.40-arm64.dmg > dist/appcast.xml \
+./script/make_appcast.sh /path/to/Sparkle/bin dist/TrioRing-0.7.40-arm64.dmg notes.md > dist/appcast.xml \
   && mv dist/appcast.xml updates/appcast.xml
 ```
 
