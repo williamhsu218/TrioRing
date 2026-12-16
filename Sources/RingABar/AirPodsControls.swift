@@ -84,7 +84,7 @@ struct AirPodsControls: View {
                 }
             }
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 28)
-            .foregroundStyle(selected ? Color.accentColor : Color.primary)
+            .foregroundStyle(selected ? Color.accentColor.onPanelGlass : Color.primary)
             .contentShape(Rectangle())
         }
         .buttonStyle(AirPodsSegmentButtonStyle())

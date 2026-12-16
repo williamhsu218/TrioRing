@@ -120,7 +120,7 @@ struct FullChargeRow: View {
                     }
                 }
             }
-            if let error = actions.chargeError { Text(error).foregroundStyle(.red).font(.caption) }
+            if let error = actions.chargeError { Text(error).foregroundStyle(Color.red.onPanelGlass).font(.caption) }
         }
     }
 
@@ -284,7 +284,7 @@ struct PowerModeRow: View {
                 if actions.modeBusy {
                     ProgressView("Waiting for macOS…").controlSize(.small).font(.caption)
                 }
-                if let error = actions.modeError { Text(error).foregroundStyle(.red).font(.caption) }
+                if let error = actions.modeError { Text(error).foregroundStyle(Color.red.onPanelGlass).font(.caption) }
             }
         } else if showsContext {
             Text("Power mode controls are unavailable on this Mac.").font(.caption).foregroundStyle(.secondary)

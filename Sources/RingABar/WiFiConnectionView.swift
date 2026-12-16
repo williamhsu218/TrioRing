@@ -24,7 +24,7 @@ struct WiFiConnectionView: View {
                 feedbackCard(tint: .primary, backgroundOpacity: 0.05, borderOpacity: 0.08) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Join \(row.name)").fontWeight(.medium).lineLimit(2)
-                        if let error { Text(error.message).foregroundStyle(.red) }
+                        if let error { Text(error.message).foregroundStyle(Color.red.onPanelGlass) }
                         SecureField("Wi-Fi password", text: $password)
                             .textFieldStyle(.roundedBorder)
                             .focused($passwordFocused)
@@ -63,7 +63,7 @@ struct WiFiConnectionView: View {
                 feedbackCard(tint: .red, backgroundOpacity: 0.08, borderOpacity: 0.22) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Could not join \(row.name)").fontWeight(.medium).lineLimit(2)
-                        Text(error.message).foregroundStyle(.red)
+                        Text(error.message).foregroundStyle(Color.red.onPanelGlass)
                         HStack {
                             if error != .unsupported {
                                 Button("Try Again") { Task { await controller.join(row) } }

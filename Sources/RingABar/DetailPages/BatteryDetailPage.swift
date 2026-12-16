@@ -161,7 +161,7 @@ struct BatteryPage: View {
                         .animation(PanelMotion.animation(reduceMotion: reduceMotion), value: expanded)
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(expanded ? Color.accentColor : .primary)
+                .foregroundStyle(expanded ? Color.accentColor.onPanelGlass : .primary)
                 .padding(.horizontal, 7)
                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .background(expanded ? Color.accentColor.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
@@ -256,7 +256,7 @@ struct BatteryPage: View {
             if actions.modeBusy {
                 ProgressView("Waiting for macOS…").controlSize(.small).font(.caption)
             }
-            if let error = actions.modeError { Text(error).font(.caption).foregroundStyle(.red) }
+            if let error = actions.modeError { Text(error).font(.caption).foregroundStyle(Color.red.onPanelGlass) }
         }
     }
 

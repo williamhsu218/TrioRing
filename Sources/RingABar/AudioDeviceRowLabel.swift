@@ -19,7 +19,7 @@ struct AudioDeviceRowLabel<Trailing: View>: View {
             } else {
                 Image(systemName: route.symbol)
                     .frame(width: 20)
-                    .foregroundStyle(selected ? Color.accentColor : .secondary)
+                    .foregroundStyle(selected ? Color.accentColor.onPanelGlass : .secondary)
                     .accessibilityHidden(true)
             }
             Text(route.name)

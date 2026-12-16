@@ -233,7 +233,7 @@ struct AudioDeviceRows: View {
                         } else if selected && !showsSummaryChips {
                             Image(systemName: "checkmark")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Color.accentColor.onPanelGlass)
                                 .accessibilityHidden(true)
                         }
                     }

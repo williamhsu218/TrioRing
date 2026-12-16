@@ -38,6 +38,7 @@ struct StatusPanel: View {
 
     @State private var readyLayout: PanelLayout?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
     @State private var summaryNetworkReady = false
     @State private var confirmWiFiOff = false
     @State private var vpnBusy = false
@@ -46,6 +47,14 @@ struct StatusPanel: View {
 
     private var needsSummaryNetwork: Bool {
         preferences.visibleSections.contains(.network) && (preferences.showsVPN || preferences.showsLocalIP)
+    }
+
+    /// Keeps small text readable over the glass whatever is behind the panel, and no stronger than
+    /// that: this layer also hides the glass and the system's own glass setting. White text over a
+    /// bright window needs more of it than black text over a dark one.
+    private var backingOpacity: Double {
+        if reduceTransparency { return 1 }
+        return colorScheme == .dark ? 0.45 : 0.30
     }
 
     var body: some View {
@@ -78,7 +87,7 @@ struct StatusPanel: View {
         .frame(width: AnchoredPanel.width)
         .background {
             Color(nsColor: .windowBackgroundColor)
-                .opacity(reduceTransparency ? 1 : 0.74)
+                .opacity(backingOpacity)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -265,7 +274,7 @@ struct StatusPanel: View {
                                   onSystemSettings: { onSystemSettings(.battery) })
                 }
                 if preferences.showsPowerMode, let error = batteryActions.modeError {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(error).font(.caption).foregroundStyle(Color.red.onPanelGlass)
                 }
             }
         case .network:
@@ -341,7 +350,7 @@ struct StatusPanel: View {
                 if let vpnError {
                     Text(vpnError)
                         .font(.caption2)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.red.onPanelGlass)
                         .lineLimit(2)
                 }
             }
@@ -365,7 +374,7 @@ struct StatusPanel: View {
                 } label: {
                     Image(systemName: "power")
                         .font(.callout)
-                        .foregroundStyle(service.state == .connected ? Color.accentColor : .secondary)
+                        .foregroundStyle(service.state == .connected ? Color.accentColor.onPanelGlass : .secondary)
                         .frame(width: Self.summaryActionWidth, height: Self.summaryActionWidth)
                 }
                 .buttonStyle(PanelActionStyle())
@@ -462,7 +471,7 @@ struct StatusPanel: View {
                         // Next to an Ethernet title a bare power symbol would seem to switch Ethernet.
                         Image(systemName: store.network.showsWiFi ? "power" : wifiPower ? "wifi" : "wifi.slash")
                             .font(.callout)
-                            .foregroundStyle(wifiPower ? Color.accentColor : .secondary)
+                            .foregroundStyle(wifiPower ? Color.accentColor.onPanelGlass : .secondary)
                             .frame(width: Self.summaryActionWidth, height: Self.summaryActionWidth)
                     }
                     .buttonStyle(PanelActionStyle())
@@ -651,7 +660,7 @@ struct StatusPanel: View {
                     if devicePicker.failedDirection == .output {
                         Text("Could not switch audio device.")
                             .font(.caption)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.red.onPanelGlass)
                             .padding(.horizontal, 7)
                     }
                 }
@@ -771,7 +780,7 @@ struct StatusPanel: View {
     private var audioControlError: some View {
         Text("Could not change audio. Try again.")
             .font(.caption)
-            .foregroundStyle(.red)
+            .foregroundStyle(Color.red.onPanelGlass)
             .accessibilityIdentifier("RingABar.audioError")
     }
 
@@ -813,7 +822,7 @@ struct StatusPanel: View {
             Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 24, height: 24)
-                .foregroundStyle(muted ? Color.red : .secondary)
+                .foregroundStyle(muted ? Color.red.onPanelGlass : .secondary)
         }
         .buttonStyle(PanelActionStyle())
         .accessibilityLabel(muted ? Text("Unmute") : Text("Mute"))

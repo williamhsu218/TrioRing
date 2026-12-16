@@ -166,7 +166,7 @@ struct NetworkPage: View {
                 .accessibilityIdentifier("RingABar.network.wifiPower")
         }
         if store.network.wifiPowerFailed {
-            Text("Could not change Wi-Fi power").font(.caption).foregroundStyle(.red)
+            Text("Could not change Wi-Fi power").font(.caption).foregroundStyle(Color.red.onPanelGlass)
         }
     }
 
@@ -223,7 +223,7 @@ struct NetworkPage: View {
                         .animation(PanelMotion.animation(reduceMotion: reduceMotion), value: expanded)
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(expanded ? Color.accentColor : .primary)
+                .foregroundStyle(expanded ? Color.accentColor.onPanelGlass : .primary)
                 .padding(.horizontal, 7)
                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .background(expanded ? Color.accentColor.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
@@ -288,7 +288,7 @@ struct NetworkPage: View {
                 ZStack {
                     if current {
                         Image(systemName: "checkmark")
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accentColor.onPanelGlass)
                     }
                 }
                 .frame(width: 16)

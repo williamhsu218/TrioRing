@@ -93,6 +93,12 @@ private struct PanelSecondaryText: ViewModifier {
     }
 }
 
+extension Color {
+    /// For coloured text and control symbols in the panel. The glass takes on the brightness of
+    /// whatever is behind it, which a plain accent or red can match too closely to be read.
+    var onPanelGlass: Color { mix(with: .primary, by: 0.4) }
+}
+
 extension View {
     func panelGlassControl<Outline: Shape>(in outline: Outline, tint: Color? = nil) -> some View {
         modifier(PanelGlassControl(outline: outline, tint: tint))

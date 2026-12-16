@@ -115,7 +115,7 @@ struct AudioPage<OutputControls: View>: View {
             }
 
             if picker.failedDirection == direction {
-                Text("Could not switch audio device.").font(.caption).foregroundStyle(.red)
+                Text("Could not switch audio device.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
             }
             Divider()
             DetailSettingsLink("System Sound Settings…", id: "RingABar.audio.systemSettings", action: onOpenSettings)
@@ -203,10 +203,10 @@ struct AudioPage<OutputControls: View>: View {
             }
             .foregroundStyle(.secondary)
             if picker.failedInputGain {
-                Text("Could not change microphone gain.").font(.caption).foregroundStyle(.red)
+                Text("Could not change microphone gain.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
             }
             if picker.failedInputMute {
-                Text("Could not change microphone mute.").font(.caption).foregroundStyle(.red)
+                Text("Could not change microphone mute.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
             }
         }
     }
@@ -225,7 +225,7 @@ struct AudioPage<OutputControls: View>: View {
                     ProgressView().controlSize(.mini)
                 } else {
                     Image(systemName: mute.state == .muted ? "mic.slash.fill" : "mic.fill")
-                        .foregroundStyle(mute.state == .muted ? Color.accentColor : .secondary)
+                        .foregroundStyle(mute.state == .muted ? Color.accentColor.onPanelGlass : .secondary)
                     if mute.state == .partial {
                         Image(systemName: "minus.circle.fill")
                             .font(.system(size: 8, weight: .bold))
