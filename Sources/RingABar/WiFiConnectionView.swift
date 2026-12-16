@@ -30,7 +30,7 @@ struct WiFiConnectionView: View {
                             .focused($passwordFocused)
                             .onSubmit(submit)
                             .accessibilityIdentifier("RingABar.network.password")
-                        Text("TrioRing does not store passwords.").foregroundStyle(.secondary)
+                        Text("TrioRing does not store passwords.").panelSecondaryText()
                         HStack {
                             Button("Cancel") { controller.dismissPrompt() }
                                 .accessibilityIdentifier("RingABar.network.cancelJoin")

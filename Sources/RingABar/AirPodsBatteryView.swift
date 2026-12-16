@@ -74,7 +74,7 @@ struct AirPodsBatteryIndicators: View {
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
                 }
                 .frame(minWidth: 25)
-                .foregroundStyle(.secondary)
+                .panelSecondaryText()
                 .help(Text(verbatim: reading.component.title + ": " + percent))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: reading.component.title))

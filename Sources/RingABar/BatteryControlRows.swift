@@ -28,11 +28,11 @@ struct BatteryCalibrationRow: View {
             HStack {
                 Label("macOS Battery Calibration", systemImage: "bolt.badge.clock")
                 Spacer(minLength: 6)
-                Text(value).foregroundStyle(.secondary)
+                Text(value).panelSecondaryText()
             }
             .font(.callout)
             if let description {
-                Text(description).font(.caption).foregroundStyle(.secondary)
+                Text(description).font(.caption).panelSecondaryText()
             }
         }
         .accessibilityElement(children: .combine)
@@ -101,22 +101,22 @@ struct FullChargeRow: View {
                     chargeButton("Resume \(limit)% Charge Limit", symbol: "arrow.uturn.backward", writesSetting: true) { actions.runCharge(for: reading) }
                     if let reading, reading.pluggedIn, reading.percent < 100, !reading.charging {
                         Text("The override is active. macOS still reports charging paused.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).panelSecondaryText()
                     }
                 case .waiting:
-                    Text("Waiting for charging to start…").font(.caption).foregroundStyle(.secondary)
+                    Text("Waiting for charging to start…").font(.caption).panelSecondaryText()
                 case .systemOverride:
-                    Text("System charging override is active").font(.caption).foregroundStyle(.secondary)
+                    Text("System charging override is active").font(.caption).panelSecondaryText()
                 case .unavailable, .none:
                     if showsChargingOptions {
                         chargeButton("Charging Options…", symbol: "bolt.fill", action: onSystemSettings)
                         if showUnavailable {
                             Text("macOS does not offer a temporary override for this charge pause.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).panelSecondaryText()
                         }
                     } else if showUnavailable && offer == .unavailable {
                         Text("Temporary full charging is unavailable on this Mac.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).panelSecondaryText()
                     }
                 }
             }
@@ -189,7 +189,7 @@ struct ChargeLimitControls: View {
                 if actions.externalChargeManagerRunning {
                     Text("Quit AlDente before changing charging settings in TrioRing.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .panelSecondaryText()
                         .accessibilityIdentifier("RingABar.battery.externalChargeManager")
                 }
             }

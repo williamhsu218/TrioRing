@@ -104,6 +104,8 @@ extension View {
         modifier(PanelGlassControl(outline: outline, tint: tint))
     }
 
+    /// For secondary text in the panel. Text in the window behind shows through the clear glass as
+    /// light grey, which the system's secondary grey matches too closely.
     func panelSecondaryText() -> some View {
         modifier(PanelSecondaryText())
     }

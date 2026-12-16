@@ -97,7 +97,7 @@ struct BatteryPage: View {
                 Divider()
                 batteryReadings(isPluggedIn: battery.pluggedIn)
             } else {
-                Text(store.battery.detail).foregroundStyle(.secondary)
+                Text(store.battery.detail).panelSecondaryText()
             }
             Divider()
             DetailSettingsLink("System Battery Settings…", id: "RingABar.battery.systemSettings", action: onOpenSettings)
@@ -211,7 +211,7 @@ struct BatteryPage: View {
                 }
                 DetailValue(label: "Cycle count", value: details.cycleCount?.formatted() ?? unknown)
             } else {
-                Text("Reading battery health…").font(.caption).foregroundStyle(.secondary)
+                Text("Reading battery health…").font(.caption).panelSecondaryText()
             }
             DetailValue(label: "System uptime", value: Duration.seconds(details?.uptime ?? ProcessInfo.processInfo.systemUptime)
                 .formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))

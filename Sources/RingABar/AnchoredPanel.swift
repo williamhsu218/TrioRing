@@ -58,7 +58,9 @@ final class AnchoredPanel: NSPanel {
         container.layer?.cornerRadius = cornerRadius
         container.layer?.masksToBounds = true
         let glass = NSGlassEffectView(frame: frame)
-        glass.style = .regular
+        // Regular glass blurs what is behind it so strongly that over a white window the panel
+        // looks solid white. StatusPanel adds the backing that keeps its text readable.
+        glass.style = .clear
         glass.cornerRadius = cornerRadius
         view.frame = glass.bounds
         view.autoresizingMask = [.width, .height]

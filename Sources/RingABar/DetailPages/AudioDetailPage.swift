@@ -91,7 +91,7 @@ struct AudioPage<OutputControls: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             if direction == .output {
                 if !store.audio.canSetVolume, store.audio.deviceID != nil {
-                    Text("Volume controlled by device").font(.callout).foregroundStyle(.secondary)
+                    Text("Volume controlled by device").font(.callout).panelSecondaryText()
                 }
                 outputControls
             } else if let mute = picker.inputMute {
@@ -134,7 +134,7 @@ struct AudioPage<OutputControls: View>: View {
                     if !expanded, let current {
                         Text(current)
                             .lineLimit(1)
-                            .foregroundStyle(.secondary)
+                            .panelSecondaryText()
                     }
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.semibold))
@@ -161,7 +161,7 @@ struct AudioPage<OutputControls: View>: View {
 
     @ViewBuilder private func deviceList(_ devices: [AudioRoute]) -> some View {
         if devices.isEmpty {
-            Text("No available devices").font(.callout).foregroundStyle(.secondary)
+            Text("No available devices").font(.callout).panelSecondaryText()
         } else if devices.count <= 5 {
             deviceRows(devices)
         } else {

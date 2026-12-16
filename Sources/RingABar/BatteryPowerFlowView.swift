@@ -249,7 +249,7 @@ struct BatteryPowerFlowView: View {
             }
             Text(value.label)
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .panelSecondaryText()
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -257,7 +257,7 @@ struct BatteryPowerFlowView: View {
             if let detail = value.detail {
                 Text(detail)
                     .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    .panelSecondaryText()
                     .lineLimit(1)
             }
         }

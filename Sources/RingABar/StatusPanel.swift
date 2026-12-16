@@ -49,12 +49,12 @@ struct StatusPanel: View {
         preferences.visibleSections.contains(.network) && (preferences.showsVPN || preferences.showsLocalIP)
     }
 
-    /// Keeps small text readable over the glass whatever is behind the panel, and no stronger than
-    /// that: this layer also hides the glass and the system's own glass setting. White text over a
-    /// bright window needs more of it than black text over a dark one.
+    /// Keeps small text readable over the clear glass whatever is behind the panel, and no stronger
+    /// than that: this layer also hides the glass. White text over a bright window needs more of it
+    /// than black text over a dark one.
     private var backingOpacity: Double {
         if reduceTransparency { return 1 }
-        return colorScheme == .dark ? 0.45 : 0.30
+        return colorScheme == .dark ? 0.75 : 0.60
     }
 
     var body: some View {

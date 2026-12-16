@@ -172,7 +172,7 @@ struct NetworkPage: View {
 
     @ViewBuilder private var wifiNetworks: some View {
         if store.network.wifiPowered == false {
-            Text("Wi-Fi is off").font(.caption).foregroundStyle(.secondary)
+            Text("Wi-Fi is off").font(.caption).panelSecondaryText()
         } else if !access.allowed {
             DetailSettingsLink("Allow location to show Wi-Fi networks", symbol: "location", id: "RingABar.network.location") {
                 if !access.request() { onOpenSettings(.location) }
@@ -180,7 +180,7 @@ struct NetworkPage: View {
         } else if let nearby {
             VStack(alignment: .leading, spacing: 10) {
                 if scanFailed {
-                    Text("Could not refresh Wi-Fi networks").font(.caption).foregroundStyle(.secondary)
+                    Text("Could not refresh Wi-Fi networks").font(.caption).panelSecondaryText()
                 }
                 let hotspot = store.network.wifiIsHotspot ? nearby.current : nil
                 if let hotspot {
@@ -194,13 +194,13 @@ struct NetworkPage: View {
                 }
                 networkGroup("Other Networks", rows: nearby.other)
                 if nearby.current == nil && nearby.known.isEmpty && nearby.other.isEmpty {
-                    Text("No Wi-Fi networks found").font(.caption).foregroundStyle(.secondary)
+                    Text("No Wi-Fi networks found").font(.caption).panelSecondaryText()
                 }
             }
         } else {
             Text(scanFailed ? "Could not refresh Wi-Fi networks" : "Reading Wi-Fi networks…")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .panelSecondaryText()
         }
     }
 
@@ -259,7 +259,7 @@ struct NetworkPage: View {
                                             current: String? = nil, showWhenEmpty: Bool = false) -> some View {
         if !rows.isEmpty || showWhenEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(title).font(.caption.weight(.semibold)).panelSecondaryText()
                 VStack(spacing: 2) {
                     ForEach(rows) { row in
                         let isCurrent = connection.isCurrent(row, scannedCurrentID: current)
