@@ -73,6 +73,27 @@ struct PanelActionStyle: ButtonStyle {
     }
 }
 
+/// The window colour between the clear glass and the panel's content. It keeps small text readable
+/// and hides the glass to the same degree, so the user chooses how much of it there is.
+struct PanelBacking: View {
+    let transparency: Int
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// At the default of 50 percent, small text stays readable over any window. White text over a
+    /// bright window needs a stronger backing for that than black text over a dark one.
+    static func opacity(transparency: Int, dark: Bool) -> Double {
+        1 - Double(transparency) / 100 * (dark ? 0.5 : 0.8)
+    }
+
+    var body: some View {
+        Color(nsColor: .windowBackgroundColor)
+            .opacity(reduceTransparency ? 1 : Self.opacity(transparency: transparency, dark: colorScheme == .dark))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct PanelGlassControl<Outline: Shape>: ViewModifier {
     let outline: Outline
     let tint: Color?

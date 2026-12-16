@@ -108,6 +108,35 @@ struct SettingsToggle: View {
     }
 }
 
+struct SettingsSlider: View {
+    let title: LocalizedStringKey
+    var subtitle: LocalizedStringKey?
+    let symbol: String
+    let tint: Color
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let suffix: String
+    let id: String
+
+    var body: some View {
+        SettingsRow(title: title, subtitle: subtitle, symbol: symbol, tint: tint) {
+            Slider(value: Binding(get: { Double(value) }, set: { value = Int($0.rounded()) }),
+                   in: Double(range.lowerBound)...Double(range.upperBound)) {
+                Text(title)
+            }
+            .labelsHidden()
+            .frame(width: 130)
+            .controlSize(.small)
+            .accessibilityIdentifier(id)
+            Text(verbatim: "\(value)\(suffix)")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 struct SettingsNote: View {
     let title: LocalizedStringKey
 

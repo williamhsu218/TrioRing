@@ -53,6 +53,7 @@ struct SettingsView: View {
     var automaticallyChecksForUpdates: Binding<Bool>? = nil
     @State private var previewIsDark = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var contentID: String {
         let category = store.settingsCategory ?? .icon
@@ -218,6 +219,15 @@ struct SettingsView: View {
 
     private var panelSettings: some View {
         VStack(alignment: .leading, spacing: 18) {
+            SettingsCard("Appearance") {
+                PanelSettingsPreview(preferences: preferences)
+                    .padding(10)
+                SettingsSlider(title: "Panel transparency", symbol: "circle.lefthalf.filled", tint: .purple,
+                               value: $preferences.panelTransparency, range: Preferences.panelTransparencies,
+                               suffix: "%", id: "RingABar.settings.panelTransparency")
+                    .disabled(reduceTransparency)
+                    .help(reduceTransparency ? Text("Reduce Transparency is on in System Settings.") : Text(verbatim: ""))
+            }
             SettingsCard("Summary sections") {
                 ForEach(preferences.panelOrder) { section in
                     if section != preferences.panelOrder.first { SettingsRule() }
@@ -247,8 +257,6 @@ struct SettingsView: View {
                                isOn: $preferences.scrollToAdjustVolume, id: "RingABar.settings.scrollVolume")
                     .disabled(preferences.hiddenSections.contains(.audio))
             }
-            PanelSettingsPreview(preferences: preferences)
-                .frame(maxWidth: 232)
         }
     }
 

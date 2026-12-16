@@ -226,6 +226,11 @@ final class Preferences {
     }
     private(set) var audioOrder: [AudioDirection: [String]]
     private(set) var hiddenAudio: [AudioDirection: Set<String>]
+    /// In percent, from a solid panel to the clearest one offered.
+    var panelTransparency: Int {
+        didSet { defaults.set(panelTransparency, forKey: "panel.transparency") }
+    }
+    static let panelTransparencies = 0...100
     var opensWithExpandedAudio: Bool {
         didSet { defaults.set(opensWithExpandedAudio, forKey: "panel.opensWithExpandedAudio") }
     }
@@ -315,6 +320,8 @@ final class Preferences {
         hiddenAudio = Dictionary(uniqueKeysWithValues: AudioDirection.allCases.map { direction in
             (direction, Set(defaults.stringArray(forKey: "audio.\(direction.rawValue).hidden") ?? []))
         })
+        let transparency = defaults.object(forKey: "panel.transparency") as? Int ?? 50
+        panelTransparency = min(Self.panelTransparencies.upperBound, max(Self.panelTransparencies.lowerBound, transparency))
         opensWithExpandedAudio = defaults.bool(forKey: "panel.opensWithExpandedAudio")
         var order: [PanelSection] = []
         for rawValue in defaults.stringArray(forKey: "panel.order") ?? [] {

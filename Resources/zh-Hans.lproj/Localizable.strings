@@ -433,6 +433,10 @@
 "Could not join this network (error %lld). Try again or use Wi-Fi Settings." = "无法连接此网络（错误 %lld），请重试或使用 Wi-Fi 设置。";
 "System power (est.)" = "系统功耗（估算）";
 "Panel preview" = "面板预览";
+"Appearance" = "外观";
+"Panel transparency" = "面板透明度";
+"Reduce Transparency is on in System Settings." = "系统设置中已开启「减少透明度」。";
+"The quick brown fox jumps over the lazy dog." = "天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。";
 "No summary sections selected" = "未选择任何摘要项目";
 "Layout preview — order and visibility only." = "布局预览：仅展示排序与显隐。";
 "Copied" = "已复制";

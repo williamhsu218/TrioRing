@@ -37,8 +37,6 @@ struct StatusPanel: View {
     private var audioDisclosureLoading: Bool { store.audioExpanded && devicePicker.routes == nil }
 
     @State private var readyLayout: PanelLayout?
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorScheme) private var colorScheme
     @State private var summaryNetworkReady = false
     @State private var confirmWiFiOff = false
     @State private var vpnBusy = false
@@ -47,14 +45,6 @@ struct StatusPanel: View {
 
     private var needsSummaryNetwork: Bool {
         preferences.visibleSections.contains(.network) && (preferences.showsVPN || preferences.showsLocalIP)
-    }
-
-    /// Keeps small text readable over the clear glass whatever is behind the panel, and no stronger
-    /// than that: this layer also hides the glass. White text over a bright window needs more of it
-    /// than black text over a dark one.
-    private var backingOpacity: Double {
-        if reduceTransparency { return 1 }
-        return colorScheme == .dark ? 0.75 : 0.60
     }
 
     var body: some View {
@@ -85,12 +75,7 @@ struct StatusPanel: View {
         }
         .clipped()
         .frame(width: AnchoredPanel.width)
-        .background {
-            Color(nsColor: .windowBackgroundColor)
-                .opacity(backingOpacity)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        .background { PanelBacking(transparency: preferences.panelTransparency) }
         .onPreferenceChange(PanelReadyLayoutKey.self) { readyLayout = $0 }
         .onExitCommand(perform: onClose)
         .task(id: page) {

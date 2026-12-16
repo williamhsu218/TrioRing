@@ -264,21 +264,8 @@ struct AppIconSettingsPane: View {
 
     private func slider(_ title: LocalizedStringKey, _ subtitle: LocalizedStringKey, symbol: String, tint: Color,
                         value: Binding<Int>, range: ClosedRange<Int>, suffix: String, id: String) -> some View {
-        SettingsRow(title: title, subtitle: subtitle, symbol: symbol, tint: tint) {
-            Slider(value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }),
-                   in: Double(range.lowerBound)...Double(range.upperBound)) {
-                Text(title)
-            }
-            .labelsHidden()
-            .frame(width: 130)
-            .controlSize(.small)
-            .accessibilityIdentifier("RingABar.settings.\(id)")
-            Text(verbatim: "\(value.wrappedValue)\(suffix)")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
-                .accessibilityHidden(true)
-        }
+        SettingsSlider(title: title, subtitle: subtitle, symbol: symbol, tint: tint, value: value,
+                       range: range, suffix: suffix, id: "RingABar.settings.\(id)")
     }
 
     private func iconTile(_ title: String, id: String, selected: Bool, icon: StatusIcon,
