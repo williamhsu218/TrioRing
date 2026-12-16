@@ -110,8 +110,9 @@ struct PanelMotionRenderTests {
         return (panel, content)
     }
 
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))
-    func openingScalesTheWindowWhileTheViewportAndClickTargetStayAligned() async throws {
+    /// Walks through the opening frames itself. Sampling the live animation missed them
+    /// whenever other tests kept the main thread busy.
+    @Test func openingScalesTheWindowWhileTheViewportAndClickTargetStayAligned() throws {
         let (panel, content) = makePresentationFixture()
         defer { panel.orderOut(nil) }
         let full = panel.frame
@@ -119,29 +120,27 @@ struct PanelMotionRenderTests {
                                           width: 24, height: 24))
         content.addSubview(marker)
         panel.presentFromStatusItem(reduceMotion: false)
+        let compact = panel.frame
+        #expect(compact.width < full.width * 0.97, "The panel must start smaller than its final size")
 
-        let deadline = ContinuousClock.now.advanced(by: .seconds(1))
-        var inspectedIntermediateFrame = false
-        while ContinuousClock.now < deadline {
+        for progress in [0, 0.25, 0.5, 0.75, 1] as [CGFloat] {
+            func step(_ from: CGFloat, _ to: CGFloat) -> CGFloat { from + (to - from) * progress }
+            panel.setFrame(NSRect(x: step(compact.minX, full.minX), y: step(compact.minY, full.minY),
+                                  width: step(compact.width, full.width), height: step(compact.height, full.height)),
+                           display: false)
+            panel.contentView?.layoutSubtreeIfNeeded()
             let frame = panel.frame
-            if frame.width > full.width * 0.25 && frame.width < full.width * 0.97 {
-                inspectedIntermediateFrame = true
-                #expect(content.bounds.size == full.size)
-                #expect(abs(frame.maxY - full.maxY) <= 1)
-                // The right-edge menu icon is 12pt inside this clamped window.
-                let attachmentX = full.maxX - 12
-                let projectedIcon = frame.minX + frame.width * (attachmentX - full.minX) / full.width
-                #expect(abs(projectedIcon - attachmentX) <= 1)
+            #expect(content.bounds.size == full.size)
+            #expect(abs(frame.maxY - full.maxY) <= 1)
+            // The right-edge menu icon is 12pt inside this clamped window.
+            let attachmentX = full.maxX - 12
+            let projectedIcon = frame.minX + frame.width * (attachmentX - full.minX) / full.width
+            #expect(abs(projectedIcon - attachmentX) <= 1)
 
-                let windowPoint = NSPoint(x: frame.width * 0.75, y: frame.height / 2)
-                let parent = try #require(content.superview)
-                let hit = content.hitTest(parent.convert(windowPoint, from: nil))
-                #expect(hit === marker)
-                break
-            }
-            try await Task.sleep(for: .milliseconds(8))
+            let windowPoint = NSPoint(x: frame.width * 0.75, y: frame.height / 2)
+            let parent = try #require(content.superview)
+            #expect(content.hitTest(parent.convert(windowPoint, from: nil)) === marker)
         }
-        #expect(inspectedIntermediateFrame)
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_RENDER_UI"] == "1"))

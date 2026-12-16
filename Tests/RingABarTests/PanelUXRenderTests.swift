@@ -71,7 +71,7 @@ struct PanelUXRenderTests {
             }
             .padding(14)
             let airPodsURL = root.appendingPathComponent("airpods-battery-\(suffix).png")
-            try snapshot(airPodsFixture, size: .init(width: 330, height: 122), scheme: scheme,
+            try snapshot(airPodsFixture, size: .init(width: 330, height: 140), scheme: scheme,
                          to: airPodsURL)
             try assertNoCornerBleedInSnapshot(at: airPodsURL, scheme: scheme)
             let longName = AudioDeviceRowLabel(
@@ -130,10 +130,10 @@ struct PanelUXRenderTests {
         #expect(docViews.count == 3, "Expected 3 detail page document views (found \(docViews.count))")
         guard docViews.count == 3 else { return }
 
-        // BatteryPage: footer links are the last 2 focus rings in its document view
+        // BatteryPage: the footer link is the last focus ring in its document view
         let batteryRings = findViews(in: docViews[0]) { NSStringFromClass(type(of: $0)).contains("FocusRingView") }
-        #expect(batteryRings.count >= 2, "Expected at least 2 footer links in BatteryPage")
-        for ring in batteryRings.suffix(2) {
+        #expect(!batteryRings.isEmpty, "Expected a footer link in BatteryPage")
+        if let ring = batteryRings.last {
             #expect(ring.bounds.width >= 280, "BatteryPage footer button width must be >= 280 pt (was \(ring.bounds.width))")
             #expect(abs(ring.bounds.height - 20) <= 2, "BatteryPage footer button height must be ~20 pt (was \(ring.bounds.height))")
         }
@@ -376,17 +376,23 @@ struct PanelUXRenderTests {
     private func assertAirPodsControlsGeometry(output: AirPodsOutput, picker: AudioDevicePicker, monitor: AudioMonitor) {
         let controls = AirPodsControls(output: output, picker: picker, monitor: monitor).frame(width: 286)
         let hosting = NSHostingView(rootView: controls)
-        let window = NSWindow(contentRect: CGRect(origin: .zero, size: CGSize(width: 286, height: 32)),
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: CGSize(width: 286, height: 50)),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = hosting
-        hosting.frame = CGRect(x: 0, y: 0, width: 286, height: 32)
+        hosting.frame = CGRect(x: 0, y: 0, width: 286, height: 50)
         hosting.layoutSubtreeIfNeeded()
         window.displayIfNeeded()
 
         let fitting = hosting.fittingSize
         #expect(fitting.width <= 286, "Rendered width must not overflow 286 pt (was \(fitting.width))")
-        #expect(fitting.height >= 31 && fitting.height <= 33,
-                "Rendered single-row height should stay ~32 pt (was \(fitting.height))")
+        #expect(fitting.height >= 48 && fitting.height <= 52,
+                "The mode name and one row of segments should take ~50 pt (was \(fitting.height))")
+        // Switching to Off or failing must not resize the panel under the pointer.
+        let off = AirPodsOutput(deviceID: output.deviceID, uid: output.uid, currentMode: .off,
+                                supportedModes: output.supportedModes)
+        let offHeight = NSHostingView(rootView: AirPodsControls(output: off, picker: picker, monitor: monitor)
+            .frame(width: 286)).fittingSize.height
+        #expect(offHeight == fitting.height)
 
         if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
             hosting.cacheDisplay(in: hosting.bounds, to: rep)

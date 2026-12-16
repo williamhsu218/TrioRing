@@ -329,19 +329,14 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
                         // Hand the first Tab to SwiftUI, which owns the key-view loop.
                         self.panel.makeFirstResponder(hostingController.view)
                     }
-                    if event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command {
-                        if event.charactersIgnoringModifiers == "," {
-                            self.openSettings()
-                            return true
-                        }
-                        if event.charactersIgnoringModifiers == "[", self.store.page != .summary {
-                            self.store.navigate(to: .summary, fromKeyboard: true)
-                            return true
-                        }
+                    switch PanelKeyCommand(keyCode: event.keyCode, characters: event.charactersIgnoringModifiers,
+                                           modifiers: event.modifierFlags, page: self.store.page) {
+                    case .openSettings: self.openSettings()
+                    case .back: self.store.navigate(to: .summary, fromKeyboard: true)
+                    case .escape:
+                        if !self.store.cancelVisibleWiFiPrompt() { self.closePanel(animated: true) }
+                    case nil: return false
                     }
-                    guard event.keyCode == 53 else { return false }
-                    if self.store.cancelVisibleWiFiPrompt() { return true }
-                    self.closePanel(animated: true)
                     return true
                 }
                 if event.window !== self.panel, event.window?.sheetParent !== self.panel,
@@ -559,21 +554,10 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             return
         }
         let id = Unmanaged<CFString>.fromOpaque(property).takeUnretainedValue() as String
-        if id.hasPrefix("com.apple.inputmethod.") {
-            let marker: String?
-            if id.contains("SCIM") || id.contains("TCIM") { marker = "中" }
-            else if id.contains("Japanese") { marker = "あ" }
-            else if id.contains("Korean") { marker = "한" }
-            else { marker = nil }
-            if let marker {
-                store.iconInputSource = marker
-                return
-            }
-        }
         let name = TISGetInputSourceProperty(source, kTISPropertyLocalizedName).map {
             Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String
         }
-        store.iconInputSource = name?.first.map { String($0).uppercased() }
+        store.iconInputSource = InputSourceMarker.text(id: id, name: name)
     }
 
     private func refreshIconTelemetry() {
@@ -628,17 +612,6 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             lastIcon = icon
         }
 
-        let batteryLabel = store.battery.percent.map {
-            String(localized: "Battery \($0) percent") + ", " + store.battery.detail
-        } ?? store.battery.detail
-        let volumeLabel: String
-        if store.audio.muted == true {
-            volumeLabel = String(localized: "Muted")
-        } else if let percent = store.audio.percent {
-            volumeLabel = String(localized: "Volume \(percent) percent")
-        } else {
-            volumeLabel = String(localized: "Volume unavailable")
-        }
-        button.setAccessibilityLabel(["TrioRing", batteryLabel, store.network.effectivePath.title, volumeLabel].joined(separator: ", "))
+        button.setAccessibilityLabel(store.menuBarDescription)
     }
 }

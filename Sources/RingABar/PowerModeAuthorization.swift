@@ -4,6 +4,34 @@ import os
 import PowerModeServiceProtocol
 import ServiceManagement
 
+/// What the authorization needs from ServiceManagement and the helper itself.
+@MainActor
+struct PowerModeHelperService {
+    var status: () -> SMAppService.Status
+    var register: () throws -> Void
+    var unregister: () async throws -> Void
+    var ping: () async -> Bool
+    var setMode: (_ mode: Int, _ onAC: Bool) async -> Bool
+    var openSystemSettings: () -> Void
+
+    /// Nil when this copy of the app has no helper, or no signature the helper could trust.
+    static func bundled() -> Self? {
+        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/TrioRingPowerHelper")
+        guard FileManager.default.isExecutableFile(atPath: helper.path),
+              let requirement = PowerModeServiceIdentity.requirement(for: PowerModeServiceIdentity.helper,
+                                                                     requiringSelf: PowerModeServiceIdentity.app) else { return nil }
+        let service = SMAppService.daemon(plistName: PowerModeServiceIdentity.plist)
+        return Self(
+            status: { service.status },
+            register: { try service.register() },
+            unregister: { try await service.unregister() },
+            ping: { await PowerModeHelperCall.run(.ping, requirement: requirement) },
+            setMode: { await PowerModeHelperCall.run(.setMode($0, onAC: $1), requirement: requirement) },
+            openSystemSettings: { SMAppService.openSystemSettingsLoginItems() }
+        )
+    }
+}
+
 @MainActor @Observable
 final class PowerModeAuthorization {
     enum State: Equatable {
@@ -11,49 +39,68 @@ final class PowerModeAuthorization {
     }
 
     private(set) var state: State
-    private let requirement: String?
-    private let service = SMAppService.daemon(plistName: PowerModeServiceIdentity.plist)
+    @ObservationIgnored private let service: PowerModeHelperService?
+    private let logger = AppIdentity.logger(category: "PowerModeAccess")
     private var lastStatus: SMAppService.Status?
     private var lastProbe: ContinuousClock.Instant?
     private var probeInProgress = false
     private var registrationInProgress = false
 
-    init() {
-        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/TrioRingPowerHelper")
-        let requirement = PowerModeServiceIdentity.requirement(for: PowerModeServiceIdentity.helper,
-                                                               requiringSelf: PowerModeServiceIdentity.app)
-        self.requirement = FileManager.default.isExecutableFile(atPath: helper.path) ? requirement : nil
-        state = self.requirement == nil ? .unavailable : .notSetUp
+    convenience init() {
+        self.init(service: .bundled())
+    }
+
+    init(service: PowerModeHelperService?) {
+        self.service = service
+        state = service == nil ? .unavailable : .notSetUp
     }
 
     func setUp() {
-        guard requirement != nil, !registrationInProgress, !probeInProgress else { return }
+        Task { await register() }
+    }
+
+    func register() async {
+        guard let service, !registrationInProgress, !probeInProgress else { return }
         registrationInProgress = true
-        Task {
-            defer { registrationInProgress = false }
-            let status = service.status
-            if status == .notRegistered || status == .notFound {
-                do {
-                    try service.register()
-                } catch {
-                    if service.status != .requiresApproval {
-                        state = .failed
-                        return
-                    }
+        defer { registrationInProgress = false }
+        if service.status() == .enabled {
+            // Registered, but it did not answer. A slow start needs no change to the user's approval.
+            await probe(force: true)
+            guard state == .failed else { return }
+            // macOS may refuse to launch a helper whose executable changed after it was registered.
+            // Only registering it again replaces that record.
+            state = .checking
+            do { try await service.unregister() }
+            catch { logger.error("Could not unregister the helper: \(error.localizedDescription, privacy: .public)") }
+        }
+        if service.status() != .requiresApproval {
+            do {
+                try service.register()
+            } catch {
+                logger.error("Could not register the helper: \(error.localizedDescription, privacy: .public)")
+                guard [.enabled, .requiresApproval].contains(service.status()) else {
+                    state = .failed
+                    return
                 }
             }
-            await refresh(force: true)
-            if state == .needsApproval { openSystemSettings() }
         }
+        await probe(force: true)
+        if state == .needsApproval { openSystemSettings() }
     }
 
     func openSystemSettings() {
-        SMAppService.openSystemSettingsLoginItems()
+        service?.openSystemSettings()
     }
 
     func refresh(force: Bool = false) async {
-        guard let requirement, !probeInProgress else { return }
-        let status = service.status
+        // Registration passes through states that must not be shown as the result.
+        guard !registrationInProgress else { return }
+        await probe(force: force)
+    }
+
+    private func probe(force: Bool) async {
+        guard let service, !probeInProgress else { return }
+        let status = service.status()
         let changed = lastStatus != status
         lastStatus = status
         guard status == .enabled || status == .requiresApproval else {
@@ -67,14 +114,14 @@ final class PowerModeAuthorization {
         probeInProgress = true
         lastProbe = now
         if state != .ready { state = .checking }
-        let reachable = await PowerModeHelperCall.run(.ping, requirement: requirement)
+        let reachable = await service.ping()
         probeInProgress = false
         state = reachable ? .ready : (status == .requiresApproval ? .needsApproval : .failed)
     }
 
     func changeMode(_ mode: Int, onAC: Bool) async -> Bool {
-        guard state == .ready, let requirement else { return false }
-        let changed = await PowerModeHelperCall.run(.setMode(mode, onAC: onAC), requirement: requirement)
+        guard state == .ready, let service else { return false }
+        let changed = await service.setMode(mode, onAC)
         if !changed { await refresh(force: true) }
         return changed
     }

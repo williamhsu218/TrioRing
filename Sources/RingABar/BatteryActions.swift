@@ -33,13 +33,13 @@ struct PowerModeState: Equatable, Sendable {
 
     private static let capabilitiesCache = OSAllocatedUnfairLock<[Bool?: String]>(initialState: [:])
 
-    static func read(pluggedIn: Bool? = nil) -> Self? {
-        guard let live = run("/usr/bin/pmset", ["-g", "live"]) else { return nil }
+    static func read(pluggedIn: Bool? = nil) async -> Self? {
+        guard let live = await pmset("-g", "live") else { return nil }
         let cap: String
         if let cached = capabilitiesCache.withLock({ $0[pluggedIn] }) {
             cap = cached
         } else {
-            guard let measured = run("/usr/bin/pmset", ["-g", "cap"]) else { return nil }
+            guard let measured = await pmset("-g", "cap") else { return nil }
             capabilitiesCache.withLock { $0[pluggedIn] = measured }
             cap = measured
         }
@@ -62,36 +62,9 @@ struct PowerModeState: Equatable, Sendable {
                     supportsHigh: keys.contains("highpowermode"))
     }
 
-    private static func run(_ path: String, _ arguments: [String]) -> String? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            return nil
-        }
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard let output = try? FileHandle(forUpdating: url) else { return nil }
-        defer { try? output.close() }
-
-        let finished = DispatchSemaphore(value: 0)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        process.terminationHandler = { _ in finished.signal() }
-        guard (try? process.run()) != nil else { return nil }
-        if finished.wait(timeout: .now() + .seconds(4)) == .timedOut {
-            if process.isRunning { process.terminate() }
-            return nil
-        }
-        guard process.terminationStatus == 0 else { return nil }
-        do {
-            try output.seek(toOffset: 0)
-            let limit = 64 * 1024
-            guard let data = try output.read(upToCount: limit + 1), data.count <= limit else { return nil }
-            return String(data: data, encoding: .utf8)
-        } catch {
-            return nil
-        }
+    private static func pmset(_ arguments: String...) async -> String? {
+        await SystemCommand.output(of: "/usr/bin/pmset", arguments, limit: 64 * 1024)
+            .flatMap { String(data: $0, encoding: .utf8) }
     }
 }
 
@@ -317,7 +290,7 @@ final class BatteryActions {
         async let charging: Void = refreshCharging()
         let updatedModes: PowerModeState??
         if includePowerModes || modes == nil {
-            updatedModes = await Task.detached(priority: .utility) { PowerModeState.read(pluggedIn: pluggedIn) }.value
+            updatedModes = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
         } else {
             updatedModes = nil
         }
@@ -333,7 +306,7 @@ final class BatteryActions {
     func refreshPowerModes(pluggedIn: Bool? = nil) {
         guard !modeBusy else { return }
         Task {
-            let latest = await Task.detached(priority: .utility) { PowerModeState.read(pluggedIn: pluggedIn) }.value
+            let latest = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
             guard !Task.isCancelled, !modeBusy else { return }
             self.modes = latest
         }
@@ -415,7 +388,7 @@ final class BatteryActions {
         modeBusy = true
         Task {
             let accepted = await powerAuthorization.changeMode(mode.rawValue, onAC: pluggedIn)
-            let latest = await Task.detached(priority: .utility) { PowerModeState.read(pluggedIn: pluggedIn) }.value
+            let latest = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
             self.modes = latest
             modeBusy = false
             if !accepted { modeError = "Power mode could not be changed. Check Power Mode Access in Battery settings." }

@@ -80,6 +80,21 @@ final class StatusStore {
         page = destination
     }
 
+    /// What VoiceOver reads for the menu bar icon.
+    var menuBarDescription: String {
+        let battery = battery.percent.map {
+            String(localized: "Battery \($0) percent") + ", " + self.battery.detail
+        } ?? battery.detail
+        let volume = if audio.muted == true {
+            String(localized: "Muted")
+        } else if let percent = audio.percent {
+            String(localized: "Volume \(percent) percent")
+        } else {
+            String(localized: "Volume unavailable")
+        }
+        return ["TrioRing", battery, network.effectivePath.title, volume].joined(separator: ", ")
+    }
+
     /// Lets Esc cancel the password prompt before it closes the panel. A join started
     /// earlier can ask for a password off screen, where it must not take the key.
     func cancelVisibleWiFiPrompt() -> Bool {

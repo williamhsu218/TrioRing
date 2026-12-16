@@ -62,12 +62,9 @@ struct AudioSettingsPane: View {
         }
         .task(id: isVisible) {
             guard isVisible else { return }
-            while !Task.isCancelled {
-                let snapshot = await monitor.routes()
-                guard !Task.isCancelled else { return }
-                routes = snapshot
-                try? await Task.sleep(for: .seconds(3))
-            }
+            let changes = monitor.routeChanges()
+            routes = await monitor.routes()
+            for await _ in changes { routes = await monitor.routes() }
         }
     }
 

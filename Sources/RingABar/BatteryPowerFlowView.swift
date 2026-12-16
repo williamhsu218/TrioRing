@@ -14,7 +14,8 @@ struct BatteryPowerFlowView: View {
     /// Power share belongs to the ribbons, not the text layout. Keeping every
     /// node readable also prevents live samples from moving the controls below.
     static let branchRowHeight: CGFloat = 54
-    private static let inputCardWidth: CGFloat = 84
+    /// Keeps "Charger input" on one line, which leaves room for the port name below it.
+    private static let inputCardWidth: CGFloat = 98
     private static let branchCardWidth: CGFloat = 118
     private static let rowGap: CGFloat = 6
     /// The input card holds one number and its label, so it stays a small node;

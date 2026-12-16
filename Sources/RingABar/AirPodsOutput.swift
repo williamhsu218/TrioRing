@@ -104,11 +104,12 @@ struct AirPodsBattery: Equatable, Sendable {
         return result
     }
 
-    static func read(outputUID: String) -> Self? {
+    static func read(outputUID: String) async -> Self? {
         let suffix = ":output"
         guard outputUID.hasSuffix(suffix),
               let expectedAddress = address(String(outputUID.dropLast(suffix.count))),
-              let data = profilerReport() else { return nil }
+              let data = await SystemCommand.output(of: "/usr/sbin/system_profiler",
+                                                    ["-timeout", "3", "-json", "SPBluetoothDataType"]) else { return nil }
         return parse(data, address: expectedAddress)
     }
 
@@ -138,37 +139,5 @@ struct AirPodsBattery: Equatable, Sendable {
             (48...57).contains($0) || (65...70).contains($0)
         }) else { return nil }
         return canonical
-    }
-
-    private static func profilerReport() -> Data? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            return nil
-        }
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard let output = try? FileHandle(forUpdating: url) else { return nil }
-        defer { try? output.close() }
-
-        let finished = DispatchSemaphore(value: 0)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
-        process.arguments = ["-timeout", "3", "-json", "SPBluetoothDataType"]
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        process.terminationHandler = { _ in finished.signal() }
-        guard (try? process.run()) != nil else { return nil }
-        if finished.wait(timeout: .now() + 4) == .timedOut {
-            if process.isRunning { process.terminate() }
-            return nil
-        }
-        guard process.terminationStatus == 0 else { return nil }
-        do {
-            try output.seek(toOffset: 0)
-            let limit = 256 * 1024
-            guard let data = try output.read(upToCount: limit + 1), data.count <= limit else { return nil }
-            return data
-        } catch {
-            return nil
-        }
     }
 }

@@ -45,7 +45,7 @@ struct AirPodsBatteryStatus: View {
                 }
             } else {
                 while !Task.isCancelled {
-                    let result = await Task.detached(priority: .utility) { AirPodsBattery.read(outputUID: uid) }.value
+                    let result = await Task.detached(priority: .utility) { await AirPodsBattery.read(outputUID: uid) }.value
                     guard !Task.isCancelled else { return }
                     localBattery = result
                     localDidRead = true

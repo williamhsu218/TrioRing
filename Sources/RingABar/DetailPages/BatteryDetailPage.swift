@@ -53,7 +53,7 @@ struct BatteryPage: View {
         .task(id: store.battery.reading?.pluggedIn) {
             guard let reading = store.battery.reading else { return }
             cache.prepare(pluggedIn: reading.pluggedIn)
-            let result = await Task.detached(priority: .utility) { BatteryDetails.read() }.value
+            let result = await Task.detached(priority: .utility) { await BatteryDetails.read() }.value
             if !Task.isCancelled { cache.details = result }
         }
         .task(id: store.battery.reading?.pluggedIn) {
@@ -80,8 +80,6 @@ struct BatteryPage: View {
                         .accessibilityIdentifier("RingABar.battery.powerFlow")
                 }
                 DetailGroup {
-                    DetailValue(label: "Battery level", value: (Double(battery.percent) / 100).formatted(.percent))
-                        .accessibilityIdentifier("RingABar.battery.charge")
                     DetailValue(label: "Power status", value: store.battery.detail)
                     if let minutes = battery.minutesRemaining {
                         let remaining = Duration.seconds(minutes * 60)
@@ -102,10 +100,7 @@ struct BatteryPage: View {
                 Text(store.battery.detail).foregroundStyle(.secondary)
             }
             Divider()
-            VStack(alignment: .leading, spacing: 6) {
-                DetailSettingsLink("System Battery Settings…", id: "RingABar.battery.systemSettings", action: onOpenSettings)
-                DetailSettingsLink("Open App Battery Settings", id: "RingABar.battery.appSettingsLink", action: onOpenAppSettings)
-            }
+            DetailSettingsLink("System Battery Settings…", id: "RingABar.battery.systemSettings", action: onOpenSettings)
         }
     }
 
