@@ -6,21 +6,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.46</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.46</link>
-      <description sparkle:format="markdown"><![CDATA[现在可以自己调整面板的透明度了。
+      <title>TrioRing 0.7.47</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.47</link>
+      <description sparkle:format="markdown"><![CDATA[报错不再一直挂着，设置页也更简洁了。
 
-- 打开「设置 → 状态面板」，拖动「面板透明度」。0% 是实色，数值越大越透。
-- 滑杆上方有实时预览，边拖边看效果。
-- 默认 50%，和上一版的效果相同。]]></description>
-      <pubDate>Wed, 16 Dec 2026 06:45:49 +0000</pubDate>
-      <sparkle:version>58</sparkle:version>
-      <sparkle:shortVersionString>0.7.46</sparkle:shortVersionString>
+- 问题解决后，红色报错会自动消失，例如退出 AlDente 或电池校准结束之后。关闭面板也会清掉报错。
+- 切换电量模式后会多核对几次，不再因为系统慢一拍就提示「未确认」。
+- 设置页删掉了只是重复标题的说明文字。
+- 重复的开关只留一处：电池和网络是否显示在「状态面板」页，滚动调节音量在「音频」页。原来的设置不受影响。]]></description>
+      <pubDate>Thu, 17 Dec 2026 00:59:13 +0000</pubDate>
+      <sparkle:version>59</sparkle:version>
+      <sparkle:shortVersionString>0.7.47</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.46/TrioRing-0.7.46-arm64.dmg" length="3386165" type="application/octet-stream" sparkle:edSignature="Jf7Hz2jpt9tJ1Pu0Lo+J+EMXIEmmoVEtJ1OddP9zZlww4tlW0MmoylVKvikSl1REgaMIg0MnM8GSMPOz8UCkDw=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.47/TrioRing-0.7.47-arm64.dmg" length="3384015" type="application/octet-stream" sparkle:edSignature="Ddq++1+J2AbbNwQYH9QrCHiC84CBTq4PaPPq79AzXuDNjwYfcS0wF4r5cDSRfwwtnRrc0kimQ+4xr5f8GWJGCg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: A5cNnLgt9CLLjoV9g1kWrsy1naw5ZBCky3uLVMtZbtCIUHSrdizuvPMvx4Hkkllc8xvTry+8hQdnPit8d9MGCA==
-length: 1579
+edSignature: V3g/rgwzYV6qrl7NMArVLBr4QNYfsE7WK5Pvzfe99LZK88mex37nmpPgRVaKM4vdVCfmjuFu8w9VKmWOvhItAA==
+length: 1825
 -->
