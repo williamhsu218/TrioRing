@@ -443,6 +443,9 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
         store.showsMoreConnectionDetails = false
         store.navigate(to: .summary)
         store.audioExpanded = preferences.opensWithExpandedAudio
+        batteryActions.dismissErrors()
+        network.dismissErrors()
+        audio.dismissErrors()
     }
 
     func applicationDidResignActive(_ notification: Notification) {

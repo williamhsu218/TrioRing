@@ -70,14 +70,21 @@ struct PowerModeState: Equatable, Sendable {
 
 @MainActor @Observable
 final class BatteryActions {
-    let powerAuthorization = PowerModeAuthorization()
+    let powerAuthorization: PowerModeAuthorization
     private var chargingSnapshot: NativeChargingSnapshot?
     private var charge: TRChargeState? { chargingSnapshot?.charge }
     private(set) var modes: PowerModeState?
     private(set) var chargeBusy = false
     private(set) var modeBusy = false
-    private(set) var chargeError: LocalizedStringKey?
-    private(set) var modeError: LocalizedStringKey?
+    /// A failed change is shown until it no longer holds, or until the user has closed what showed it.
+    private struct Failure {
+        let message: LocalizedStringKey
+        let isResolved: @MainActor (BatteryActions) -> Bool
+    }
+    private var chargeFailure: Failure?
+    private var modeFailure: Failure?
+    var chargeError: LocalizedStringKey? { chargeFailure?.message }
+    var modeError: LocalizedStringKey? { modeFailure?.message }
     private var optimizedChargeRequestedAt: Date?
     private var chargeWriteRevision = 0
     private var chargeReadRevision = 0
@@ -113,8 +120,21 @@ final class BatteryActions {
 
     private(set) var externalChargeManagerRunning = false
 
-    init(defaults: UserDefaults = .standard) {
+    typealias PowerModeReader = @Sendable (_ pluggedIn: Bool?) async -> PowerModeState?
+    @ObservationIgnored private let powerModeReader: PowerModeReader
+    @ObservationIgnored private let pause: (Duration) async -> Void
+    @ObservationIgnored private let isExternalChargeManagerRunning: @MainActor () -> Bool
+
+    init(defaults: UserDefaults = .standard,
+         powerAuthorization: PowerModeAuthorization = PowerModeAuthorization(),
+         readPowerModes: @escaping PowerModeReader = { await PowerModeState.read(pluggedIn: $0) },
+         pause: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+         isExternalChargeManagerRunning: @escaping @MainActor () -> Bool = BatteryActions.findExternalChargeManager) {
         self.defaults = defaults
+        self.powerAuthorization = powerAuthorization
+        powerModeReader = readPowerModes
+        self.pause = pause
+        self.isExternalChargeManagerRunning = isExternalChargeManagerRunning
         let session = defaults.data(forKey: Self.calibrationKey)
             .flatMap { try? JSONDecoder().decode(BatteryCalibration.Session.self, from: $0) }
         calibration = BatteryCalibration(session: session)
@@ -123,7 +143,18 @@ final class BatteryActions {
             .flatMap { (80..<100).contains($0.limit) ? $0 : nil }
         chargePause = defaults.data(forKey: Self.pauseKey)
             .flatMap { try? JSONDecoder().decode(ChargePause.self, from: $0) }
-        externalChargeManagerRunning = Self.isExternalChargeManagerRunning
+        externalChargeManagerRunning = isExternalChargeManagerRunning()
+    }
+
+    /// Called when the panel or the settings window closes: whoever opens it again has seen the failure.
+    func dismissErrors() {
+        chargeFailure = nil
+        modeFailure = nil
+    }
+
+    private func clearResolvedErrors() {
+        if chargeFailure?.isResolved(self) == true { chargeFailure = nil }
+        if modeFailure?.isResolved(self) == true { modeFailure = nil }
     }
 
     private static let externalChargeManagerBundleIDs = [
@@ -131,7 +162,7 @@ final class BatteryActions {
         "com.apphousekitchen.aldente-free"
     ]
 
-    private static var isExternalChargeManagerRunning: Bool {
+    static func findExternalChargeManager() -> Bool {
         externalChargeManagerBundleIDs.contains {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
         }
@@ -179,7 +210,7 @@ final class BatteryActions {
     private func changeChargeLimit(_ limit: Int, pause: ChargePause?) {
         guard !chargeBusy, let current = currentChargeLimit, limit != current,
               availableChargeLimits.contains(limit), canWriteChargingSettings() else { return }
-        chargeError = nil
+        chargeFailure = nil
         chargeBusy = true
         chargeWriteRevision += 1
         let previousPause = chargePause
@@ -213,21 +244,27 @@ final class BatteryActions {
             chargeBusy = false
             apply(snapshot)
             if !verified {
-                chargeError = accepted
+                chargeFailure = Failure(message: accepted
                     ? "macOS did not confirm the new charge limit."
-                    : "The charge limit could not be changed. Check the current limit and try again."
+                    : "The charge limit could not be changed. Check the current limit and try again.") {
+                    $0.currentChargeLimit == limit
+                }
             }
         }
     }
 
     private func canWriteChargingSettings() -> Bool {
         guard !calibration.blocksChargingChanges else {
-            chargeError = "Charging controls are paused during macOS battery calibration."
+            chargeFailure = Failure(message: "Charging controls are paused during macOS battery calibration.") {
+                !$0.calibration.blocksChargingChanges
+            }
             return false
         }
-        externalChargeManagerRunning = Self.isExternalChargeManagerRunning
+        externalChargeManagerRunning = isExternalChargeManagerRunning()
         if externalChargeManagerRunning {
-            chargeError = "Quit AlDente before changing charging settings in TrioRing."
+            chargeFailure = Failure(message: "Quit AlDente before changing charging settings in TrioRing.") {
+                !$0.externalChargeManagerRunning
+            }
         }
         return !externalChargeManagerRunning
     }
@@ -289,15 +326,17 @@ final class BatteryActions {
     func refresh(includePowerModes: Bool = true, pluggedIn: Bool? = nil) async {
         async let charging: Void = refreshCharging()
         let updatedModes: PowerModeState??
-        if includePowerModes || modes == nil {
-            updatedModes = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
+        // After a failed change the mode can still arrive late, or be changed elsewhere.
+        if includePowerModes || modes == nil || modeFailure != nil {
+            updatedModes = await readPowerModes(pluggedIn: pluggedIn)
         } else {
             updatedModes = nil
         }
         await charging
         guard !Task.isCancelled else { return }
-        externalChargeManagerRunning = Self.isExternalChargeManagerRunning
+        externalChargeManagerRunning = isExternalChargeManagerRunning()
         if let updatedModes, !modeBusy { self.modes = updatedModes }
+        clearResolvedErrors()
         if modes?.supportsLow == true || modes?.supportsHigh == true {
             await powerAuthorization.refresh()
         }
@@ -306,16 +345,23 @@ final class BatteryActions {
     func refreshPowerModes(pluggedIn: Bool? = nil) {
         guard !modeBusy else { return }
         Task {
-            let latest = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
+            let latest = await readPowerModes(pluggedIn: pluggedIn)
             guard !Task.isCancelled, !modeBusy else { return }
             self.modes = latest
+            clearResolvedErrors()
         }
+    }
+
+    private func readPowerModes(pluggedIn: Bool?) async -> PowerModeState? {
+        let read = powerModeReader
+        return await Task.detached(priority: .utility) { await read(pluggedIn) }.value
     }
 
     func apply(_ snapshot: NativeChargingSnapshot) {
         guard !chargeBusy else { return }
         chargingSnapshot = snapshot
         calibration.update(with: snapshot)
+        defer { clearResolvedErrors() }
         guard !calibration.blocksChargingChanges else { return }
         manualFullCharge = manualFullCharge?.reconciled(with: snapshot, at: .now)
         let state = snapshot.charge
@@ -336,7 +382,7 @@ final class BatteryActions {
         default: return
         }
         guard canWriteChargingSettings() else { return }
-        chargeError = nil
+        chargeFailure = nil
         chargeBusy = true
         chargeWriteRevision += 1
         // Save ownership before sending the native request so a relaunch can
@@ -376,23 +422,39 @@ final class BatteryActions {
             log.notice("Charging state confirmed: \(verified)")
             if restore && verified { manualFullCharge = nil }
             if let snapshot { apply(snapshot) }
-            if !accepted { chargeError = "macOS did not accept the charging request." }
-            else if !verified { chargeError = "macOS accepted the request; the new charging state is not confirmed yet." }
+            if !accepted || !verified {
+                chargeFailure = Failure(message: accepted
+                    ? "macOS accepted the request; the new charging state is not confirmed yet."
+                    : "macOS did not accept the charging request.") {
+                    guard let snapshot = $0.chargingSnapshot else { return false }
+                    return restore ? snapshot.confirmsRestoredLimit(limit) : limit > 0 && snapshot.hasManualOverride(for: limit)
+                }
+            }
         }
     }
 
     func setMode(_ mode: PowerMode, pluggedIn: Bool) {
         guard powerAuthorization.state == .ready, !modeBusy, let modes, modes.current != nil, modes.current != mode,
               mode != .high || modes.supportsHigh, mode != .low || modes.supportsLow else { return }
-        modeError = nil
+        modeFailure = nil
         modeBusy = true
         Task {
             let accepted = await powerAuthorization.changeMode(mode.rawValue, onAC: pluggedIn)
-            let latest = await Task.detached(priority: .utility) { await PowerModeState.read(pluggedIn: pluggedIn) }.value
+            var latest = await readPowerModes(pluggedIn: pluggedIn)
+            // macOS can report the previous mode for a moment after it accepted a new one.
+            for _ in 0..<6 where accepted && latest?.current != mode {
+                await pause(.milliseconds(450))
+                latest = await readPowerModes(pluggedIn: pluggedIn)
+            }
             self.modes = latest
             modeBusy = false
-            if !accepted { modeError = "Power mode could not be changed. Check Power Mode Access in Battery settings." }
-            else if latest?.current != mode { modeError = "The active power profile has not confirmed this mode." }
+            if !accepted || latest?.current != mode {
+                modeFailure = Failure(message: accepted
+                    ? "The active power profile has not confirmed this mode."
+                    : "Power mode could not be changed. Check Power Mode Access in Battery settings.") {
+                    $0.modes?.current == mode
+                }
+            }
         }
     }
 }

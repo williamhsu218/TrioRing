@@ -37,7 +37,8 @@ final class NetworkMonitor: NSObject, CWEventDelegate, @unchecked Sendable {
     private var hasWiredUnderlay = false
     private var interfaceName: String?
     private var physicalInterfaceName: String?
-    private var wifiPowerFailed = false
+    /// The power state that could not be set.
+    private var failedWiFiPower: Bool?
     private var wifiIsHotspot = false
 
     init(onChange: @escaping @Sendable (NetworkStatus) -> Void) {
@@ -107,14 +108,16 @@ final class NetworkMonitor: NSObject, CWEventDelegate, @unchecked Sendable {
             ? (physicalInterfaceName.flatMap { wifi.interface(withName: $0) } ?? wifi.interface())
             : wifi.interface()
         let signal = wireless?.rssiValue()
+        let powered = wireless?.powerOn()
+        failedWiFiPower = Self.unresolvedPowerFailure(failedWiFiPower, powered: powered)
         onChange(NetworkStatus(
             path: path, primaryPath: primaryPath,
             signalDBm: signal.flatMap { $0 < 0 ? $0 : nil },
             hasWiredUnderlay: hasWiredUnderlay,
             interfaceName: interfaceName,
             physicalInterfaceName: physicalInterfaceName,
-            wifiPowered: wireless?.powerOn(), wifiName: wireless?.ssid(),
-            wifiPowerFailed: wifiPowerFailed, wifiIsHotspot: wifiIsHotspot
+            wifiPowered: powered, wifiName: wireless?.ssid(),
+            wifiPowerFailed: failedWiFiPower != nil, wifiIsHotspot: wifiIsHotspot
         ))
     }
 
@@ -202,13 +205,26 @@ final class NetworkMonitor: NSObject, CWEventDelegate, @unchecked Sendable {
             if let interface = self.wifi.interface() {
                 do {
                     try interface.setPower(enabled)
-                    self.wifiPowerFailed = false
+                    self.failedWiFiPower = nil
                 } catch {
-                    self.wifiPowerFailed = true
+                    self.failedWiFiPower = enabled
                 }
             } else {
-                self.wifiPowerFailed = true
+                self.failedWiFiPower = enabled
             }
+            self.publish()
+        }
+    }
+
+    /// A failure ends when Wi-Fi reaches the wanted state some other way, such as Control Center.
+    static func unresolvedPowerFailure(_ wanted: Bool?, powered: Bool?) -> Bool? {
+        wanted == powered ? nil : wanted
+    }
+
+    func dismissErrors() {
+        queue.async {
+            guard self.failedWiFiPower != nil else { return }
+            self.failedWiFiPower = nil
             self.publish()
         }
     }

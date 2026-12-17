@@ -40,7 +40,7 @@ struct StatusPanel: View {
     @State private var summaryNetworkReady = false
     @State private var confirmWiFiOff = false
     @State private var vpnBusy = false
-    @State private var vpnError: LocalizedStringKey?
+    @State private var vpnFailure: (wanted: SystemVPNService.State, message: LocalizedStringKey)?
     @State private var lastVolumeHapticStep: Int?
 
     private var needsSummaryNetwork: Bool {
@@ -88,6 +88,8 @@ struct StatusPanel: View {
                 navigationFocus = nil
                 batteryPageCache = BatteryPageCache()
                 networkPageCache = NetworkPageCache()
+                vpnFailure = nil
+                devicePicker.dismissErrors()
             }
         }
         .task(id: audioDemand) {
@@ -300,6 +302,7 @@ struct StatusPanel: View {
         let service = vpn.target
         let connected = service.map { $0.state == .connected } ?? (vpn.tunnel || !vpn.services.isEmpty)
         let changing = vpnBusy || service?.state == .connecting || service?.state == .disconnecting
+        let vpnError = vpnFailure.flatMap { $0.wanted == service?.state ? nil : $0.message }
         let proxyOnly = !connected && service == nil && vpn.proxy != nil
         let tint: Color = if vpnError != nil {
             .red
@@ -347,14 +350,16 @@ struct StatusPanel: View {
                   : Text(status))
             if let service {
                 Button {
-                    vpnError = nil
+                    let connects = service.state == .disconnected
+                    let wanted = connects ? SystemVPNService.State.connected : .disconnected
+                    vpnFailure = nil
                     vpnBusy = true
                     Task {
-                        let result = await SystemVPNService.set(service.state == .disconnected, service: service)
+                        let result = await SystemVPNService.set(connects, service: service)
                         store.vpn = await network.vpnStatus()
                         vpnBusy = false
-                        if result == .rejected { vpnError = "macOS did not accept the VPN request." }
-                        if result == .unconfirmed { vpnError = "The VPN change was not confirmed." }
+                        if result == .rejected { vpnFailure = (wanted, "macOS did not accept the VPN request.") }
+                        if result == .unconfirmed { vpnFailure = (wanted, "The VPN change was not confirmed.") }
                     }
                 } label: {
                     Image(systemName: "power")

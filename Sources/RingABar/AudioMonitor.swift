@@ -116,6 +116,14 @@ final class AudioMonitor: @unchecked Sendable {
         }
     }
 
+    func dismissErrors() {
+        queue.async {
+            guard self.controlFailed else { return }
+            self.controlFailed = false
+            self.publish()
+        }
+    }
+
     private func defaultDevice() -> AudioDeviceID? {
         defaultDevice(for: .output)
     }

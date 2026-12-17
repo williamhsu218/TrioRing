@@ -93,5 +93,6 @@ final class SettingsWindowCoordinator: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         shortcutRecorder.cancel()
         store.settingsVisible = false
+        batteryActions.dismissErrors()
     }
 }

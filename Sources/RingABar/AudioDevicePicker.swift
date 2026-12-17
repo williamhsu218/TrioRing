@@ -5,7 +5,8 @@ import SwiftUI
 final class AudioDevicePicker {
     private(set) var routes: AudioRoutes?
     private(set) var pendingID: AudioRoute.ID?
-    private(set) var failedDirection: AudioDirection?
+    private var failedSelection: (direction: AudioDirection, id: AudioRoute.ID)?
+    var failedDirection: AudioDirection? { failedSelection?.direction }
     private(set) var inputGain: AudioInputGain?
     private(set) var failedInputGain = false
     private(set) var inputMute: AudioInputMute?
@@ -91,11 +92,20 @@ final class AudioDevicePicker {
         let snapshot = await read()
         guard !Task.isCancelled, generation == selectionGeneration else { return }
         routes = snapshot
+        // The device was selected some other way after all.
+        if let failed = failedSelection, snapshot.selectedID(for: failed.direction) == failed.id { failedSelection = nil }
         if gainRevision == self.gainRevision { updateInputGain(snapshot.inputGain) }
         if muteRevision == self.muteRevision, !inputMutePending { updateInputMute(snapshot.inputMute) }
         if airPodsRevision == self.airPodsRevision, pendingAirPodsMode == nil {
             updateAirPodsOutput(snapshot.airPodsOutput)
         }
+    }
+
+    func dismissErrors() {
+        failedSelection = nil
+        failedInputGain = false
+        failedInputMute = false
+        failedAirPodsMode = false
     }
 
     func select(_ route: AudioRoute, direction: AudioDirection, using monitor: AudioMonitor) {
@@ -110,7 +120,7 @@ final class AudioDevicePicker {
             failedInputMute = false
         }
         pendingID = route.id
-        failedDirection = nil
+        failedSelection = nil
         Task {
             let accepted = await monitor.select(route, direction: direction)
             var snapshot = await monitor.routes()
@@ -123,7 +133,7 @@ final class AudioDevicePicker {
             updateInputMute(snapshot.inputMute)
             updateAirPodsOutput(snapshot.airPodsOutput)
             if !accepted || snapshot.selectedID(for: direction) != route.id {
-                failedDirection = direction
+                failedSelection = (direction, route.id)
             }
             pendingID = nil
         }
