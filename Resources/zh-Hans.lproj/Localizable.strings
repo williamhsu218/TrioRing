@@ -43,7 +43,6 @@
 "Show percentage on battery power" = "电池供电时显示百分比";
 "Use battery status colors" = "使用电池状态颜色";
 "Use Wi-Fi glyph for Ethernet" = "有线网络使用 Wi-Fi 符号";
-"Scroll over the panel to adjust volume" = "在面板上滚动调节音量";
 "Fully charged" = "已充满";
 "Tunnel" = "隧道";
 "Back" = "返回";
@@ -109,7 +108,6 @@
 "Charge limit" = "充电上限";
 "Charging paused" = "充电已暂停";
 "Charging paused at limit" = "已达充电上限，暂停充电";
-"The ring shows actual charge on a 0–100% scale." = "圆环按 0–100% 刻度显示实际电量。";
 "Expand audio devices when opening the panel" = "打开面板时展开音频设备";
 "Expand audio devices" = "展开音频设备";
 "Collapse audio devices" = "收起音频设备";
@@ -246,13 +244,11 @@
 "Power mode controls are unavailable on this Mac." = "这台 Mac 上无法控制电量模式。";
 "Power mode was not changed. Administrator approval is required." = "电量模式未更改。更改需要管理员授权。";
 "The active power profile has not confirmed this mode." = "当前电源配置尚未确认该模式。";
-"Show Battery in the status panel" = "在状态面板显示电池";
 "Show Charge to Full Now in the summary" = "在摘要显示「立即充满」";
 "Show Power Mode in the summary" = "在摘要显示电量模式";
 "Show power flow diagram" = "显示功率流图";
 "Wi-Fi Access" = "Wi-Fi 访问权限";
 "macOS requires Location Services to show Wi-Fi names and nearby networks." = "macOS 需要定位权限才能显示 Wi-Fi 名称和附近网络。";
-"Show Network in the status panel" = "在状态面板显示网络";
 "Show Wi-Fi power control" = "显示 Wi-Fi 开关";
 "Confirm before turning off connected Wi-Fi" = "关闭已连接的 Wi-Fi 前确认";
 "Show local IP in the summary" = "在摘要显示本机 IP";
@@ -280,24 +276,13 @@
 "Current charge" = "当前充电状态";
 "Allow Access…" = "允许访问…";
 "Open Location Settings…" = "打开定位设置…";
-"Control whether this module appears in the status panel." = "控制此项目是否显示在状态面板中。";
 "Show the macOS action to temporarily charge past an eligible limit or pause." = "在 macOS 支持时，显示临时超越充电上限或恢复充电的操作。";
-"Change the current power profile from the status panel." = "可以在状态面板中切换当前电源配置的电量模式。";
 "Show input and output power in Battery Details." = "在电池详情中显示输入和输出功率。";
-"Show the Wi-Fi switch in the summary and details." = "在摘要和详情中显示 Wi-Fi 开关。";
-"Ask before disconnecting from the current Wi-Fi network." = "断开当前 Wi-Fi 网络之前询问。";
-"Show the current local IP below the network name." = "在网络名称下方显示当前本机 IP。";
-"Show a separate row for VPN or proxy status." = "单独显示 VPN 或代理状态。";
 "Place the current percentage at the top of the ring." = "在电量环顶部显示当前百分比。";
 "Tint the ring when charging, in Low Power Mode or when the battery is low." = "充电、低电量模式或电量不足时，为电量环着色。";
-"Use the Wi-Fi symbol for a wired network connection." = "使用有线网络连接时显示 Wi-Fi 符号。";
-"Start with the output device list visible." = "打开面板时展开输出设备列表。";
-"Use the scroll area selected in Audio settings." = "使用音频设置中选定的滚动范围。";
 "Switch the preview appearance" = "切换预览外观";
 "Live Preview" = "实时预览";
 "Dark" = "深色";
-"Use the mouse wheel or trackpad to change the current output volume." = "用鼠标滚轮或触控板调节当前输出音量。";
-"Use the direction configured in macOS." = "使用 macOS 中设置的滚动方向。";
 
 /* Summary and detail presentation */
 "High Power Mode" = "高功率模式";
@@ -333,10 +318,8 @@
 "Your selected status source" = "所选的状态来源";
 "Current output volume" = "当前输出音量";
 "Icon Size" = "图标大小";
-"Adjusts the menu bar icon render size from 16–36 pt." = "将菜单栏图标的绘制尺寸调整为 16–36 点。";
 "Status Icon" = "状态图标";
 "Ring Stroke Width" = "圆环线宽";
-"Adjust the line weight of the status icon." = "调整状态图标的线条粗细。";
 "Top Markers" = "顶部标记";
 "Without a battery" = "无内置电池";
 "On battery" = "使用电池";
@@ -346,14 +329,12 @@
 "Plug" = "插头";
 "Hidden" = "隐藏";
 "Percentage/bolt size" = "顶部标记大小";
-"Adjust the size of the marker in the top gap." = "调整顶部缺口处标记的大小。";
 "Progress" = "电量进度";
 "Split progress when the top gap is filled" = "有顶部标记时分段显示进度";
 "Draw 0–50% on the left and 50–100% on the right while a marker fills the top gap." = "顶部有标记时，左侧圆环表示 0–50%，右侧表示 50–100%。";
 "The ring uses the current battery level. A charging limit does not change the scale." = "圆环按实际电量绘制，充电上限不会改变刻度。";
 "Colors" = "颜色";
 "Monochrome charging" = "充电时使用单色";
-"Use the system foreground color for normal charging." = "正常充电时使用系统前景色。";
 "Critical battery level" = "电量过低阈值";
 "The battery arc and the panel icon turn red below this level." = "低于此电量时，电池圆环和面板图标变红。";
 "Bluetooth Device" = "蓝牙设备";
@@ -361,21 +342,16 @@
 "Battery Percentage" = "电池百分比";
 "Power (Watts)" = "功耗（瓦）";
 "Charging status" = "充电状态";
-"Choose what the status icon shows in the middle. Only one source is shown at a time." = "选择状态图标中间显示的内容，每次显示一种状态。";
 "Middle Icon Size" = "中间图标大小";
-"One size for every middle content: Wi-Fi, Bluetooth, input source, and numbers." = "统一调整 Wi-Fi、蓝牙、输入法及数字的显示大小。";
 "Connection Icon Style" = "连接图标样式";
 "Use the standard Wi-Fi signal icon in place of a special connection icon." = "用标准 Wi-Fi 信号图标替换特殊连接标记。";
 "Use Wi-Fi glyph for Personal Hotspot" = "个人热点使用 Wi-Fi 图标";
-"Show signal bars when connected to a Personal Hotspot." = "连接个人热点时显示信号格。";
 "Prioritize network warnings" = "优先显示网络警告";
 "Show the disconnected network icon when the Mac is offline." = "Mac 离线时显示网络断开图标。";
 "Shows the active Bluetooth audio output." = "显示当前的蓝牙音频输出设备。";
 "Volume Indicator Style" = "音量指示器样式";
 "Display Style" = "显示样式";
-"Choose whether volume displays as four discrete dots or a continuous bottom arc." = "选择以四个圆点或连续底部弧线显示音量。";
 "Use blue for Bluetooth volume" = "蓝牙音量使用蓝色";
-"The active dots or arc turn blue when the audio output is Bluetooth." = "使用蓝牙音频输出时，已点亮的圆点或弧线变为蓝色。";
 "This display fits up to %lld pt in the menu bar." = "此显示器的菜单栏最多可容纳 %lld 点的图标。";
 "Light preview appearance" = "浅色";
 
@@ -444,7 +420,6 @@
 "Panel-wide scrolling can change volume outside the slider. Overflowing content still scrolls normally." = "选择整个面板后，在滑杆以外滚动也会改变音量；内容超出可用高度时仍会正常滚动。";
 "Startup" = "启动";
 "Launch at login" = "登录时启动";
-"Start TrioRing automatically when you log in." = "登录 macOS 时自动启动 TrioRing。";
 "Approval required" = "需要系统批准";
 "Allow TrioRing in System Settings → Login Items & Extensions." = "请在“系统设置 → 登录项与扩展”中允许 TrioRing。";
 "Open Login Items…" = "打开登录项…";

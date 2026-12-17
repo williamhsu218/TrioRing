@@ -10,7 +10,7 @@ struct BatterySettingsPane: View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsCard {
                 if let reading = store.battery.reading {
-                    SettingsRow(title: "Current charge", subtitle: "The ring shows actual charge on a 0–100% scale.",
+                    SettingsRow(title: "Current charge",
                                 symbol: "battery.100percent", tint: .green) {
                         VStack(alignment: .trailing, spacing: 3) {
                             Text(Double(reading.percent) / 100, format: .percent).monospacedDigit()
@@ -23,14 +23,6 @@ struct BatterySettingsPane: View {
                     SettingsRule()
                 }
                 PowerModeAccessRow(authorization: actions.powerAuthorization)
-            }
-            SettingsCard("Panel") {
-                SettingsToggle(title: "Show Battery in the status panel",
-                               subtitle: "Control whether this module appears in the status panel.",
-                               symbol: "battery.100percent", tint: .green, isOn: Binding(
-                                   get: { preferences.visibleSections.contains(.battery) },
-                                   set: { preferences.setVisible($0, section: .battery) }
-                               ), id: "RingABar.settings.showBattery")
             }
             SettingsCard("Charging Management") {
                 SettingsToggle(title: "Show Charge to Full Now in the summary",
@@ -55,7 +47,6 @@ struct BatterySettingsPane: View {
             }
             SettingsCard("Power Modes") {
                 SettingsToggle(title: "Show Power Mode in the summary",
-                               subtitle: "Change the current power profile from the status panel.",
                                symbol: "leaf.fill", tint: .green,
                                isOn: $preferences.showsPowerMode, id: "RingABar.settings.showPowerMode")
                 SettingsRule()
@@ -107,33 +98,22 @@ struct NetworkSettingsPane: View {
                 }
             }
             SettingsCard("Panel") {
-                SettingsToggle(title: "Show Network in the status panel",
-                               subtitle: "Control whether this module appears in the status panel.",
-                               symbol: "wifi", tint: .blue, isOn: Binding(
-                                   get: { preferences.visibleSections.contains(.network) },
-                                   set: { preferences.setVisible($0, section: .network) }
-                               ), id: "RingABar.settings.showNetwork")
                 if store.network.wifiPowered != nil {
-                    SettingsRule()
                     SettingsToggle(title: "Show Wi-Fi power control",
-                                   subtitle: "Show the Wi-Fi switch in the summary and details.",
                                    symbol: "power.circle", tint: .blue,
                                    isOn: $preferences.showsWiFiPower, id: "RingABar.settings.showWiFiPower")
                     SettingsRule()
                     SettingsToggle(title: "Confirm before turning off connected Wi-Fi",
-                                   subtitle: "Ask before disconnecting from the current Wi-Fi network.",
                                    symbol: "exclamationmark.circle", tint: .blue,
                                    isOn: $preferences.confirmsWiFiOff, id: "RingABar.settings.confirmWiFiOff")
                         .disabled(!preferences.showsWiFiPower)
+                    SettingsRule()
                 }
-                SettingsRule()
                 SettingsToggle(title: "Show local IP in the summary",
-                               subtitle: "Show the current local IP below the network name.",
                                symbol: "network", tint: .cyan,
                                isOn: $preferences.showsLocalIP, id: "RingABar.settings.showLocalIP")
                 SettingsRule()
                 SettingsToggle(title: "Show VPN and proxy status",
-                               subtitle: "Show a separate row for VPN or proxy status.",
                                symbol: "shield.lefthalf.filled", tint: .indigo,
                                isOn: $preferences.showsVPN, id: "RingABar.settings.showVPN")
             }

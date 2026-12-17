@@ -64,8 +64,7 @@ struct AppIconSettingsPane: View {
                 }
             }
             SettingsCard("Menu Bar Icon") {
-                slider("Icon Size", "Adjusts the menu bar icon render size from 16–36 pt.",
-                       symbol: "macwindow", tint: .indigo, value: $preferences.icon.menuBarSize,
+                slider("Icon Size", symbol: "macwindow", tint: .indigo, value: $preferences.icon.menuBarSize,
                        range: IconPreferences.menuBarSizes, suffix: " pt", id: "icon.size")
                 if preferences.icon.menuBarSize > store.maximumMenuBarIconSize {
                     SettingsRule()
@@ -73,7 +72,7 @@ struct AppIconSettingsPane: View {
                 }
             }
             SettingsCard("Status Icon") {
-                SettingsRow(title: "Ring Stroke Width", subtitle: "Adjust the line weight of the status icon.",
+                SettingsRow(title: "Ring Stroke Width",
                             symbol: "circle.dotted", tint: .indigo) {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(RingWeight.allCases) { weight in
@@ -110,8 +109,7 @@ struct AppIconSettingsPane: View {
                                  options: [.plug, .bolt, .percentage, .hidden], id: "icon.connectedMarker")
                 }
                 SettingsRule()
-                slider("Percentage/bolt size", "Adjust the size of the marker in the top gap.",
-                       symbol: "textformat.size", tint: .blue, value: $preferences.icon.markerSize,
+                slider("Percentage/bolt size", symbol: "textformat.size", tint: .blue, value: $preferences.icon.markerSize,
                        range: IconPreferences.markerSizes, suffix: "%", id: "icon.markerSize")
             }
             SettingsCard("Progress") {
@@ -132,7 +130,6 @@ struct AppIconSettingsPane: View {
             }
             SettingsCard("Colors") {
                 SettingsToggle(title: "Monochrome charging",
-                               subtitle: "Use the system foreground color for normal charging.",
                                symbol: "circle.lefthalf.filled", tint: .gray,
                                isOn: $preferences.icon.monochromeCharging, id: "RingABar.settings.icon.monochromeCharging")
                     .disabled(!preferences.icon.usesBatteryColors)
@@ -143,7 +140,7 @@ struct AppIconSettingsPane: View {
                                id: "RingABar.settings.batteryColors")
                 if preferences.icon.usesBatteryColors {
                     SettingsRule()
-                    slider("Critical battery level", "The battery arc and the panel icon turn red below this level.",
+                    slider("Critical battery level", subtitle: "The battery arc and the panel icon turn red below this level.",
                            symbol: "battery.25percent", tint: .red, value: $preferences.icon.criticalLevel,
                            range: IconPreferences.criticalLevels, suffix: "%", id: "icon.criticalLevel")
                 }
@@ -153,30 +150,23 @@ struct AppIconSettingsPane: View {
 
     private var middle: some View {
         SettingsCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Choose what the status icon shows in the middle. Only one source is shown at a time.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .top, spacing: 5) {
-                    ForEach(MiddleIconSource.allCases) { source in
-                        iconTile(source.title, id: "icon.middle.\(source.rawValue)",
-                                 selected: preferences.icon.middleSource == source, icon: sample { config in
-                            config.middleSource = source
-                            config.middleSize = 125
-                            if source == .chargingStatus { config.chargingMarker = .percentage }
-                        }, width: 59, dark: false) {
-                            preferences.icon.middleSource = source
-                        }
-                        .frame(maxWidth: .infinity, alignment: .top)
+            HStack(alignment: .top, spacing: 5) {
+                ForEach(MiddleIconSource.allCases) { source in
+                    iconTile(source.title, id: "icon.middle.\(source.rawValue)",
+                             selected: preferences.icon.middleSource == source, icon: sample { config in
+                        config.middleSource = source
+                        config.middleSize = 125
+                        if source == .chargingStatus { config.chargingMarker = .percentage }
+                    }, width: 59, dark: false) {
+                        preferences.icon.middleSource = source
                     }
+                    .frame(maxWidth: .infinity, alignment: .top)
                 }
             }
             .padding(.horizontal, 13)
             .padding(.vertical, 11)
             SettingsRule().padding(.leading, -39)
-            slider("Middle Icon Size", "One size for every middle content: Wi-Fi, Bluetooth, input source, and numbers.",
-                   symbol: "circle.circle", tint: .indigo, value: $preferences.icon.middleSize,
+            slider("Middle Icon Size", symbol: "circle.circle", tint: .indigo, value: $preferences.icon.middleSize,
                    range: IconPreferences.middleSizes, suffix: "%", id: "icon.middleSize")
             SettingsRule()
             if preferences.icon.middleSource == .network {
@@ -214,12 +204,10 @@ struct AppIconSettingsPane: View {
             if showsConnectionStyles {
                 SettingsRule()
                 SettingsToggle(title: "Use Wi-Fi glyph for Ethernet",
-                               subtitle: "Use the Wi-Fi symbol for a wired network connection.",
                                symbol: "cable.connector", tint: .cyan, isOn: $preferences.icon.showsWiFiForWired,
                                id: "RingABar.settings.icon.wired")
                 SettingsRule()
                 SettingsToggle(title: "Use Wi-Fi glyph for Personal Hotspot",
-                               subtitle: "Show signal bars when connected to a Personal Hotspot.",
                                symbol: "personalhotspot", tint: .blue, isOn: $preferences.icon.showsWiFiForHotspot,
                                id: "RingABar.settings.icon.hotspot")
             }
@@ -228,7 +216,7 @@ struct AppIconSettingsPane: View {
 
     private var bottom: some View {
         SettingsCard("Volume Indicator Style") {
-            SettingsRow(title: "Display Style", subtitle: "Choose whether volume displays as four discrete dots or a continuous bottom arc.",
+            SettingsRow(title: "Display Style",
                         symbol: "waveform", tint: .indigo) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(VolumeIndicator.allCases) { style in
@@ -242,7 +230,6 @@ struct AppIconSettingsPane: View {
             }
             SettingsRule()
             SettingsToggle(title: "Use blue for Bluetooth volume",
-                           subtitle: "The active dots or arc turn blue when the audio output is Bluetooth.",
                            symbol: "speaker.wave.2.fill", tint: .cyan,
                            isOn: $preferences.icon.usesBlueForBluetoothVolume, id: "RingABar.settings.icon.blueBluetooth")
         }
@@ -262,7 +249,7 @@ struct AppIconSettingsPane: View {
         }
     }
 
-    private func slider(_ title: LocalizedStringKey, _ subtitle: LocalizedStringKey, symbol: String, tint: Color,
+    private func slider(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, symbol: String, tint: Color,
                         value: Binding<Int>, range: ClosedRange<Int>, suffix: String, id: String) -> some View {
         SettingsSlider(title: title, subtitle: subtitle, symbol: symbol, tint: tint, value: value,
                        range: range, suffix: suffix, id: "RingABar.settings.\(id)")

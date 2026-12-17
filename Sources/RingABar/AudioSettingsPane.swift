@@ -11,7 +11,6 @@ struct AudioSettingsPane: View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsCard("Volume scrolling") {
                 SettingsToggle(title: "Scroll to adjust output volume",
-                               subtitle: "Use the mouse wheel or trackpad to change the current output volume.",
                                symbol: "speaker.wave.2.fill", tint: .cyan,
                                isOn: $preferences.scrollToAdjustVolume, id: "RingABar.settings.audio.scrollEnabled")
                 SettingsRule()
@@ -29,7 +28,6 @@ struct AudioSettingsPane: View {
                 }
                 SettingsRule()
                 SettingsToggle(title: "Follow natural scroll direction",
-                               subtitle: "Use the direction configured in macOS.",
                                symbol: "arrow.up.arrow.down", tint: .cyan,
                                isOn: $preferences.naturalVolumeScroll, id: "RingABar.settings.audio.naturalScroll")
                     .disabled(!preferences.scrollToAdjustVolume)

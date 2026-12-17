@@ -13,7 +13,6 @@ struct GeneralSettingsPane: View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsCard("Startup") {
                 SettingsToggle(title: "Launch at login",
-                               subtitle: "Start TrioRing automatically when you log in.",
                                symbol: "airplane.departure", tint: .gray,
                                isOn: Binding(
                                    get: { loginItemManager.isEnabled },

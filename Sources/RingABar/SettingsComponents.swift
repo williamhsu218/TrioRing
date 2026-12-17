@@ -80,7 +80,8 @@ struct SettingsRow<Control: View>: View {
 
 struct SettingsToggle: View {
     let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
+    /// Only for what the title does not already say.
+    var subtitle: LocalizedStringKey?
     let symbol: String
     let tint: Color
     @Binding var isOn: Bool
@@ -102,7 +103,7 @@ struct SettingsToggle: View {
             .controlSize(.small)
             .labelsHidden()
             .accessibilityLabel(Text(title))
-            .accessibilityHint(Text(subtitle))
+            .accessibilityHint(subtitle.map { Text($0) } ?? Text(verbatim: ""))
             .accessibilityIdentifier(id)
         }
     }

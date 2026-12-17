@@ -246,15 +246,8 @@ struct SettingsView: View {
             }
             SettingsCard("Audio") {
                 SettingsToggle(title: "Expand audio devices when opening the panel",
-                               subtitle: "Start with the output device list visible.",
                                symbol: "speaker.wave.2.fill", tint: .cyan,
                                isOn: $preferences.opensWithExpandedAudio, id: "RingABar.settings.expandAudio")
-                    .disabled(preferences.hiddenSections.contains(.audio))
-                SettingsRule()
-                SettingsToggle(title: "Scroll over the panel to adjust volume",
-                               subtitle: "Use the scroll area selected in Audio settings.",
-                               symbol: "scroll", tint: .cyan,
-                               isOn: $preferences.scrollToAdjustVolume, id: "RingABar.settings.scrollVolume")
                     .disabled(preferences.hiddenSections.contains(.audio))
             }
         }
