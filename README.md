@@ -4,7 +4,7 @@
 
 我做 TrioRing，是想少开几次「系统设置」。插着电的时候，抬眼就知道 Mac 是在充电，还是已经停在我设的上限。耳机接上了，点一下就能看现在从哪儿出声。要看细节，再往里点一层。
 
-<img src="docs/images/battery-dark.png" width="285" alt="深色模式的电池详情，显示功率流和充电管理"> <img src="docs/images/audio-light.png" width="285" alt="浅色模式的音频详情，带全宽输入和输出切换控件">
+<img src="docs/images/summary-light.png" width="270" align="top" alt="浅色模式的状态面板，依次显示电池、网络、音量和输出设备，AirPods 标出左右耳与充电盒电量"> <img src="docs/images/battery-dark.png" width="270" align="top" alt="深色模式的电池详情，显示功率流、充电管理和电量模式"> <img src="docs/images/audio-light.png" width="270" align="top" alt="浅色模式的音频详情，显示音量、输出设备和 AirPods 聆听模式">
 
 - **电池** · 充电暂停和 macOS 校准会明写。支持的 Mac 能看功率流、电池健康和 USB‑C 端口功耗，也能调整充电上限或临时充满。
 - **网络** · 看当前 Wi‑Fi、IP、VPN 和系统代理。授权定位后可以扫描附近网络，从紧凑列表里选；企业网络交给 macOS 设置。
@@ -52,14 +52,15 @@ TRIORING_RENDER_UI=1 swift test --filter PanelUXRenderTests
 
 ### 发布更新
 
-用与上一版相同的 Apple 签名身份构建 App，再运行 `./script/package.sh`。DMG 上传到对应版本的 GitHub Release 后，生成并提交更新源。`notes.md` 是这一版的更新内容，会显示在 App 的更新窗口里。
+先写好 `dist/notes-x.y.z.md`。第一行会作为发布标题，全文显示在 App 的更新窗口里。然后依次运行：
 
 ```bash
-./script/make_appcast.sh /path/to/Sparkle/bin dist/TrioRing-0.7.47-arm64.dmg notes.md > dist/appcast.xml \
-  && mv dist/appcast.xml updates/appcast.xml
+./script/release.sh version x.y.z   # 写入版本号，检查后提交
+./script/release.sh build           # 测试、构建、签名、打包并试运行，不对外发布
+./script/release.sh publish         # 确认后推送、创建 Release，并更新 App 内的更新源
 ```
 
-脚本用钥匙串里账号为 `com.willhsu.ring-a-bar` 的 Sparkle 密钥签名。仓库只保存公钥、签名和更新源。
+`publish` 中途停下时可以直接重新运行。签名身份默认与本机已安装的版本相同，也可以用 `TRIORING_SIGN_IDENTITY` 指定。更新源用钥匙串里账号为 `com.willhsu.ring-a-bar` 的 Sparkle 密钥签名。仓库只保存公钥、签名和更新源。
 
 ## 许可
 
