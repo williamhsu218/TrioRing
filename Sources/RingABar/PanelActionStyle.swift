@@ -114,10 +114,50 @@ private struct PanelSecondaryText: ViewModifier {
     }
 }
 
+/// Moves a colour towards black or white only as far as small text needs, so that it stays
+/// recognisable. An accent such as yellow has to move much further than blue.
+enum PanelGlassTint {
+    /// The grey of the panel at the default transparency where it is hardest to read: in light
+    /// mode over a black window, in dark mode over a white one. Measured on screen.
+    static func backdrop(dark: Bool) -> Double { dark ? 86.0 / 255 : 166.0 / 255 }
+    static let readableContrast = 4.6
+
+    static func luminance(_ red: Double, _ green: Double, _ blue: Double) -> Double {
+        func linear(_ value: Double) -> Double { value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    static func contrast(_ first: Double, _ second: Double) -> Double {
+        (max(first, second) + 0.05) / (min(first, second) + 0.05)
+    }
+
+    static func readable(_ color: NSColor, dark: Bool) -> NSColor {
+        guard let color = color.usingColorSpace(.sRGB) else { return color }
+        let grey = backdrop(dark: dark), behind = luminance(grey, grey, grey), target = dark ? 1.0 : 0
+        for step in 0...50 {
+            let share = Double(step) / 50
+            let mixed = [color.redComponent, color.greenComponent, color.blueComponent]
+                .map { Double($0) + (target - Double($0)) * share }
+            if contrast(luminance(mixed[0], mixed[1], mixed[2]), behind) >= readableContrast {
+                return NSColor(srgbRed: mixed[0], green: mixed[1], blue: mixed[2], alpha: color.alphaComponent)
+            }
+        }
+        return dark ? .white : .black
+    }
+}
+
 extension Color {
     /// For coloured text and control symbols in the panel. The glass takes on the brightness of
     /// whatever is behind it, which a plain accent or red can match too closely to be read.
-    var onPanelGlass: Color { mix(with: .primary, by: 0.4) }
+    var onPanelGlass: Color {
+        let base = NSColor(self)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            var readable = base
+            appearance.performAsCurrentDrawingAppearance { readable = PanelGlassTint.readable(base, dark: dark) }
+            return readable
+        })
+    }
 }
 
 extension View {

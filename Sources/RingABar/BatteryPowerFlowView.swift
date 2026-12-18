@@ -247,9 +247,10 @@ struct BatteryPowerFlowView: View {
                     .accessibilityHidden(true)
                 metricValue(value.value)
             }
+            // The cards are brighter than the rest of a dark panel, where a softer label is hard
+            // to read. Size and weight set it apart from the value.
             Text(value.label)
                 .font(.system(size: 11))
-                .panelSecondaryText()
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -257,7 +258,6 @@ struct BatteryPowerFlowView: View {
             if let detail = value.detail {
                 Text(detail)
                     .font(.system(size: 10))
-                    .panelSecondaryText()
                     .lineLimit(1)
             }
         }
