@@ -5,9 +5,9 @@ import Testing
 @MainActor
 struct PanelTransparencyTests {
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         try body(defaults)
     }
 

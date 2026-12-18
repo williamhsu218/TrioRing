@@ -5,9 +5,9 @@ import Testing
 @MainActor
 struct PanelUXTests {
     @Test func unsetScrollScopeDefaultsToSliderWithoutChangingOtherDefaults() throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         #expect(preferences.scrollOnVolumeSliderOnly)
         #expect(preferences.scrollToAdjustVolume)
@@ -18,9 +18,9 @@ struct PanelUXTests {
 
     @Test(arguments: [true, false])
     func savedScrollScopeIsPreservedAndChangesRoundTrip(sliderOnly: Bool) throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         defaults.set(sliderOnly, forKey: "audio.scrollOnSliderOnly")
         let preferences = Preferences(defaults: defaults)
         #expect(preferences.scrollOnVolumeSliderOnly == sliderOnly)
@@ -29,9 +29,9 @@ struct PanelUXTests {
     }
 
     @Test func layoutPreviewOrderAndVisibilitySharePersistedSummaryPreferences() throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.move(.audio, by: -1)
         preferences.move(.audio, by: -1)

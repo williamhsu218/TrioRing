@@ -113,7 +113,10 @@ struct ControlWriteTests {
         setMuted: @escaping @MainActor (Bool, UInt32) -> Void = { _, _ in }
     ) throws -> VolumeScrollController {
         _ = NSApplication.shared
-        let defaults = try #require(UserDefaults(suiteName: "TrioRingTests." + UUID().uuidString))
+        // These tests only read the preferences.
+        let suite = try TemporaryDefaults.newSuite()
+        defer { TemporaryDefaults.remove(suite) }
+        let defaults = try #require(UserDefaults(suiteName: suite))
         return VolumeScrollController(store: store, preferences: Preferences(defaults: defaults), panel: AnchoredPanel(),
                                       pause: { _ in await pauses.wait() }, setVolume: setVolume, setMuted: setMuted)
     }

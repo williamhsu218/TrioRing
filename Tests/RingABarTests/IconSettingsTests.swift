@@ -6,9 +6,9 @@ import Testing
 @MainActor
 struct IconSettingsTests {
     @Test func legacyPreferencesKeepTheirAppearanceAndNewSettingsRoundTrip() throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
 
         defaults.set(false, forKey: "icon.showsBatteryValue")
         defaults.set("bold", forKey: "icon.ringWeight")

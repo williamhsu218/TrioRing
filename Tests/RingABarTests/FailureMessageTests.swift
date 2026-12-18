@@ -27,9 +27,9 @@ struct FailureMessageTests {
     private func withActions(_ reports: ModeReports = ModeReports(.automatic), helperAccepts: Bool = true,
                              externalManager: @escaping @MainActor () -> Bool = { false },
                              _ body: (BatteryActions) async throws -> Void) async throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let helper = PowerModeHelperService(
             status: { .enabled }, register: {}, unregister: {}, ping: { .done },
             setMode: { _, _ in helperAccepts }, openSystemSettings: {}

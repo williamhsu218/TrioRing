@@ -15,9 +15,9 @@ struct PanelUXRenderTests {
     func renderChangedLayoutsWithoutDeviceActions() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.showsVPN = false
         preferences.showsPowerMode = false
@@ -190,9 +190,9 @@ struct PanelUXRenderTests {
     func detailPageFootersConsistency() throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         let store = StatusStore()
         store.battery = .battery(.init(percent: 80, pluggedIn: true, chargeLimit: 80))
@@ -227,9 +227,9 @@ struct PanelUXRenderTests {
     func ethernetKeepsTheWiFiSwitchOnThePageAndInTheSummary() throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.showsVPN = false
         preferences.showsPowerMode = false

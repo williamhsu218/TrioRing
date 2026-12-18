@@ -158,9 +158,9 @@ struct RealPanelHeaderRenderTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIORING_READ_UI"] == "1"))
     func actualBatteryAndNetworkHeaderDuringNavigationAndLoading() async throws {
         _ = NSApplication.shared
-        let suite = "TrioRingHeaderTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.showsVPN = false
         preferences.showsLocalIP = false

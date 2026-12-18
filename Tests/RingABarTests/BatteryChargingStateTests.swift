@@ -14,9 +14,9 @@ struct BatteryChargingStateTests {
     }
 
     private func isolatedDefaults(_ run: (UserDefaults) throws -> Void) throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         try run(defaults)
     }
 

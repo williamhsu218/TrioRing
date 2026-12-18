@@ -30,8 +30,10 @@ struct SharedRefreshTests {
     }
 
     @Test func pendingUpdateNotificationsPreserveTheLatestChoice() async throws {
-        let domain = "org.example.TrioRingTests.\(UUID().uuidString)"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(domain).bundle")
+        // Sparkle keeps its settings under the bundle identifier. A fixed one leaves a single file at most.
+        let domain = "org.example.TrioRingTests"
+        UserDefaults.standard.removePersistentDomain(forName: domain)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(domain).\(UUID().uuidString).bundle")
         let contents = url.appendingPathComponent("Contents")
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
         defer {

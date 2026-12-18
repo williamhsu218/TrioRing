@@ -15,9 +15,9 @@ struct GlobalShortcutTests {
         let data = try JSONEncoder().encode(first)
         #expect(try JSONDecoder().decode(StatusPanelShortcut.self, from: data) == first)
 
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         Preferences(defaults: defaults).panelShortcut = first
         #expect(Preferences(defaults: defaults).panelShortcut == first)
         defaults.set(Data(#"{"version":2,"keyCode":17,"modifiers":4096}"#.utf8), forKey: "general.panelShortcut")
@@ -25,9 +25,9 @@ struct GlobalShortcutTests {
     }
 
     @Test func cancellationAndReplacementIgnoreOldCallbacks() throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.panelShortcut = first
         let backend = FakeShortcutBackend()
@@ -56,9 +56,9 @@ struct GlobalShortcutTests {
     }
 
     @Test func invalidAndConflictingCandidatesKeepSavedShortcut() throws {
-        let suite = "TrioRingTests." + UUID().uuidString
+        let suite = try TemporaryDefaults.newSuite()
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { TemporaryDefaults.remove(suite) }
         let preferences = Preferences(defaults: defaults)
         preferences.panelShortcut = first
         let backend = FakeShortcutBackend()
