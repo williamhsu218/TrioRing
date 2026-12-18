@@ -6,22 +6,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.47</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.47</link>
-      <description sparkle:format="markdown"><![CDATA[报错不再一直挂着，设置页也更简洁了。
+      <title>TrioRing 0.7.48</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.48</link>
+      <description sparkle:format="markdown"><![CDATA[面板上的彩色文字更清楚，用快捷键打开面板也不再切换当前 App。
 
-- 问题解决后，红色报错会自动消失，例如退出 AlDente 或电池校准结束之后。关闭面板也会清掉报错。
-- 切换电量模式后会多核对几次，不再因为系统慢一拍就提示「未确认」。
-- 设置页删掉了只是重复标题的说明文字。
-- 重复的开关只留一处：电池和网络是否显示在「状态面板」页，滚动调节音量在「音频」页。原来的设置不受影响。]]></description>
-      <pubDate>Thu, 17 Dec 2026 00:59:13 +0000</pubDate>
-      <sparkle:version>59</sparkle:version>
-      <sparkle:shortVersionString>0.7.47</sparkle:shortVersionString>
+- 蓝色、红色等彩色文字和功率卡上的小字，在任何背景上都更容易看清，颜色基本不变。
+- 用快捷键打开面板时不再切换当前 App。关掉面板后，可以直接在原来的 App 里继续打字。
+- 用 ⌘Tab 切到别的 App 时，面板会自动关闭。]]></description>
+      <pubDate>Fri, 18 Dec 2026 01:11:34 +0000</pubDate>
+      <sparkle:version>60</sparkle:version>
+      <sparkle:shortVersionString>0.7.48</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.47/TrioRing-0.7.47-arm64.dmg" length="3384015" type="application/octet-stream" sparkle:edSignature="Ddq++1+J2AbbNwQYH9QrCHiC84CBTq4PaPPq79AzXuDNjwYfcS0wF4r5cDSRfwwtnRrc0kimQ+4xr5f8GWJGCg=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.48/TrioRing-0.7.48-arm64.dmg" length="3393765" type="application/octet-stream" sparkle:edSignature="hwD6zIjsOR+5CGqfl37EaVbLeKL4riBCGkQRBzyC+WCj1CaG4SY4HVmragePcUdd5S5M8VG2jzGHGv8JMW6jAQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: V3g/rgwzYV6qrl7NMArVLBr4QNYfsE7WK5Pvzfe99LZK88mex37nmpPgRVaKM4vdVCfmjuFu8w9VKmWOvhItAA==
-length: 1825
+edSignature: NnsZt2QCnsrAGgQLlsDzIIwTWvBSYYmaaBDIFDFt7RIjK06fUKRX2CjOkquoH8qtJNJa6HzocSgkLBpVSQAhCw==
+length: 1713
 -->

@@ -16,7 +16,7 @@
 
 需要 Apple Silicon Mac 和 macOS 26 或更新版本。界面提供简体中文和英文。
 
-**[下载 TrioRing 0.7.47（DMG）](https://github.com/williamhsu218/TrioRing/releases/download/v0.7.47/TrioRing-0.7.47-arm64.dmg)**
+**[下载 TrioRing 0.7.48（DMG）](https://github.com/williamhsu218/TrioRing/releases/download/v0.7.48/TrioRing-0.7.48-arm64.dmg)**
 
 安装包用 **Apple Development** 签名，**未经过 Apple 公证**。打开 DMG 后，把 TrioRing 拖进「应用程序」。macOS 可能会阻止首次启动。
 
@@ -39,7 +39,7 @@ cd TrioRing
 - 附近 Wi‑Fi 扫描需要定位授权。切换电量模式需要在 macOS 批准一次后台助手，助手还需要与 App 一起签名。
 - 功耗读数、充电控制和 AirPods 聆听模式取决于硬件与系统版本。TrioRing 检测到 AlDente 正在运行时会暂停写入充电设置。
 
-[查看 0.7.47 版本](https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.47) · [版本记录](https://github.com/williamhsu218/TrioRing/releases)
+[查看 0.7.48 版本](https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.48) · [版本记录](https://github.com/williamhsu218/TrioRing/releases)
 
 ## 开发
 
