@@ -39,6 +39,7 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     private var isScreenAsleep = false
     private var localEventMonitor: Any?
     private var globalEventMonitor: Any?
+    private var appSwitchObserver: NSObjectProtocol?
     private var powerObserver: NSObjectProtocol?
     private var inputSourceObserver: NSObjectProtocol?
     private var hostingController: NSHostingController<StatusPanel>?
@@ -255,8 +256,9 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
             logger.debug("No status item window for the panel shortcut")
             return
         }
+        // The panel takes the keyboard without activating TrioRing. The app in use stays active and
+        // has the keyboard back as soon as the panel closes.
         showPanel()
-        NSApp.activate()
     }
 
     private func showPanel(click: NSPoint? = nil) {
@@ -349,6 +351,15 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
         }
         globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             Task { @MainActor [weak self] in self?.dismissIfOutside() }
+        }
+        // Command-Tab switches apps without a click outside the panel.
+        appSwitchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            // Permission prompts come from background agents and belong to what the panel is doing.
+            guard let app, app != .current, app.activationPolicy == .regular else { return }
+            MainActor.assumeIsolated { self?.dismissAfterAppSwitch() }
         }
         logger.notice("Panel opened")
     }
@@ -449,6 +460,10 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     }
 
     func applicationDidResignActive(_ notification: Notification) {
+        dismissAfterAppSwitch()
+    }
+
+    private func dismissAfterAppSwitch() {
         // SwiftUI's information popover can temporarily activate the app and
         // then hand focus back. The normal outside-click monitors still apply.
         if store.batteryInfoVisible || ProcessInfo.processInfo.systemUptime - store.batteryInfoFocusChange < 0.4 {
@@ -479,8 +494,10 @@ private final class AppController: NSObject, NSApplicationDelegate, @preconcurre
     private func removePanelEventMonitors() {
         if let localEventMonitor { NSEvent.removeMonitor(localEventMonitor) }
         if let globalEventMonitor { NSEvent.removeMonitor(globalEventMonitor) }
+        if let appSwitchObserver { NSWorkspace.shared.notificationCenter.removeObserver(appSwitchObserver) }
         localEventMonitor = nil
         globalEventMonitor = nil
+        appSwitchObserver = nil
     }
 
     private func scheduleFallbackTimer() {
