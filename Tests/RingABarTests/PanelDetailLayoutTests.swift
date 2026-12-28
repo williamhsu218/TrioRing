@@ -167,6 +167,19 @@ struct PanelDetailLayoutTests {
         #expect(best >= 3)
     }
 
+    // MARK: Connection details
+
+    @Test func theConnectionValuesEndInOneLineBesideTheCopySymbols() async throws {
+        let page = try await WiFiPage(detailsExpanded: true)
+        defer { page.close() }
+        for _ in 0..<10 where page.element("RingABar.network.interface") == nil { try await page.settle() }
+        let copied = try #require(page.element("RingABar.network.interface")).frame
+        let plain = try #require(page.elements.first { $0.label == "-50 dBm" || $0.value == "-50 dBm" }).frame
+        // The symbol and its distance from the value.
+        #expect(abs(copied.maxX - 17 - plain.maxX) < 0.75)
+        #expect(abs(copied.height - plain.height) < 0.25)
+    }
+
     // MARK: Charging
 
     /// Where the text of a row begins, after its symbol.
@@ -292,6 +305,7 @@ class HostedPage {
         let object: AnyObject
         var identifier: String { object.accessibilityIdentifier?() ?? "" }
         var label: String { object.accessibilityLabel?() ?? "" }
+        var value: String { (object as? NSObject)?.value(forKey: "accessibilityValue") as? String ?? "" }
         var frame: NSRect { object.accessibilityFrame?() ?? .null }
     }
 
@@ -329,12 +343,13 @@ private final class WiFiPage: HostedPage {
     let controller: WiFiConnectionController
     private let suite: String
 
-    init(path: NetworkPath = .wifi) async throws {
+    init(path: NetworkPath = .wifi, detailsExpanded: Bool = false) async throws {
         suite = try TemporaryDefaults.newSuite()
         let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: suite)))
         controller = WiFiConnectionController(joiner: joiner)
         let store = StatusStore(wifiConnection: controller)
         store.network = .init(path: path, signalDBm: -50, wifiPowered: true, wifiName: "Network 0")
+        store.connectionDetailsExpanded = detailsExpanded
         let access = WiFiLocationAccess(status: .authorizedAlways)
         let cache = NetworkPageCache()
         cache.prepare(identity: NetworkPageIdentity(status: store.network, locationAllowed: true))

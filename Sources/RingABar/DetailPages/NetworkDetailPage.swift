@@ -390,6 +390,7 @@ struct NetworkPage: View {
                     DetailValue(label: "System proxy", value: details.systemProxy?.displayValue ?? String(localized: "Off"))
                 }
             }
+            .environment(\.alignsWithCopySymbols, true)
         } else {
             ProgressView("Reading network details…").controlSize(.small)
         }

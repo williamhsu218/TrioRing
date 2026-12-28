@@ -31,6 +31,42 @@ struct SettingsLayoutTests {
         #expect(abs(scrolling.maxX - whole.maxX) < 0.5)
     }
 
+    /// Like the sections of the status panel, which can be hidden and moved as well.
+    @Test func theAudioDevicesHaveSwitchesInOneColumn() async throws {
+        let suite = try TemporaryDefaults.newSuite()
+        defer { TemporaryDefaults.remove(suite) }
+        let outputs = (1...3).map { AudioRoute(id: UInt32($0), uid: "fixture.\($0)", name: String(repeating: "Output ", count: $0 * $0), symbol: "hifispeaker") }
+        let routes = AudioRoutes(outputs: outputs, inputs: [], outputID: 2, inputID: nil, inputGain: nil, inputMute: nil, airPodsOutput: nil)
+        let pane = AudioSettingsPane(preferences: Preferences(defaults: try #require(UserDefaults(suiteName: suite))),
+                                     monitor: AudioMonitor(onChange: { _ in }), isVisible: false, routes: routes)
+        let page = HostedPage(pane, size: .init(width: 411, height: 520))
+        defer { page.close() }
+        try await page.settle()
+        let toggles = outputs.compactMap { page.element("RingABar.settings.audio.visible.output.\($0.id)") }
+        try #require(toggles.count == 3)
+        let switches = page.views(NSSwitch.self).map(page.frame(of:))
+        #expect(toggles.allSatisfy { toggle in switches.contains { $0.intersects(toggle.frame) } })
+        #expect(Set(toggles.map { $0.frame.minX }).count == 1)
+        let steps = zip(toggles, toggles.dropFirst()).map { abs($0.frame.midY - $1.frame.midY) }
+        #expect(steps[0] == steps[1])
+    }
+
+    /// White cards on a white page could be told apart by a faint outline only.
+    @Test(arguments: [NSAppearance.Name.aqua, .darkAqua]) func theCardsStandOutFromThePage(look: NSAppearance.Name) throws {
+        let page = HostedPage(SettingsCard { Color.clear.frame(height: 60) }.padding(20)
+            .frame(width: 200, height: 100).background(.background), size: .init(width: 200, height: 100))
+        page.window.appearance = NSAppearance(named: look)
+        defer { page.close() }
+        page.hosting.layoutSubtreeIfNeeded()
+        let bitmap = try #require(page.hosting.bitmapImageRepForCachingDisplay(in: page.hosting.bounds))
+        page.hosting.cacheDisplay(in: page.hosting.bounds, to: bitmap)
+        let card = try #require(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        let paper = try #require(bitmap.colorAt(x: bitmap.pixelsWide / 20, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        // The system's own grouped forms differ by 7 or 8 of 255 levels.
+        let levels = abs(card.redComponent - paper.redComponent) * 255
+        #expect((6...10).contains(levels))
+    }
+
     @Test func theSidebarKeepsItsRowsInPlace() async throws {
         let settings = try await SettingsPage()
         defer { settings.close() }

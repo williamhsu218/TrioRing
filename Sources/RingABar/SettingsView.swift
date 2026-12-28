@@ -257,19 +257,9 @@ struct SettingsView: View {
     private func moveButton(_ section: PanelSection, up: Bool) -> some View {
         let title = up ? Text("Move \(section.title) up") : Text("Move \(section.title) down")
         let canMove = up ? preferences.panelOrder.first != section : preferences.panelOrder.last != section
-        return Button {
+        return SettingsMoveButton(title: title, up: up, enabled: canMove, id: "RingABar.settings.move.\(section.rawValue).\(up ? "up" : "down")") {
             preferences.move(section, by: up ? -1 : 1)
-        } label: {
-            Image(systemName: up ? "chevron.up" : "chevron.down")
-                .font(.caption.weight(.semibold))
-                .frame(width: 24, height: 24)
         }
-        .buttonStyle(PanelActionStyle())
-        .disabled(!canMove)
-        .opacity(canMove ? 1 : 0.30)
-        .accessibilityLabel(title)
-        .help(title)
-        .accessibilityIdentifier("RingABar.settings.move.\(section.rawValue).\(up ? "up" : "down")")
     }
 
     private var livePreview: some View {

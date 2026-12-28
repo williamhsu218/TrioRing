@@ -18,6 +18,7 @@ struct SettingsIconTile: View {
 struct SettingsCard<Content: View>: View {
     let title: LocalizedStringKey?
     @ViewBuilder let content: () -> Content
+    @Environment(\.colorSchemeContrast) private var contrast
 
     init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
@@ -35,11 +36,14 @@ struct SettingsCard<Content: View>: View {
             }
             VStack(alignment: .leading, spacing: 0, content: content)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background, in: RoundedRectangle(cornerRadius: 11))
+                // The colours of the system's own grouped forms.
+                .background(.primary.opacity(0.037), in: RoundedRectangle(cornerRadius: 11))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 11)
-                        .strokeBorder(.primary.opacity(0.09), lineWidth: 1)
-                        .allowsHitTesting(false)
+                    if contrast == .increased {
+                        RoundedRectangle(cornerRadius: 11)
+                            .strokeBorder(.primary.opacity(0.35), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
                 }
         }
     }
@@ -75,6 +79,29 @@ struct SettingsRow<Control: View>: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 9)
         .frame(minHeight: 44)
+    }
+}
+
+/// Moves a row of a list up or down.
+struct SettingsMoveButton: View {
+    let title: Text
+    let up: Bool
+    let enabled: Bool
+    let id: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: up ? "chevron.up" : "chevron.down")
+                .font(.caption.weight(.semibold))
+                .frame(width: 24, height: 24)
+        }
+        .buttonStyle(PanelActionStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.30)
+        .accessibilityLabel(title)
+        .help(title)
+        .accessibilityIdentifier(id)
     }
 }
 

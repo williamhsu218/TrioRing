@@ -168,12 +168,20 @@ struct DetailGroup<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Leaves the width of the copy symbol free behind values that cannot be copied.
+    @Entry var alignsWithCopySymbols = false
+}
+
 struct DetailValue: View {
+    /// The symbol and its distance from the value.
+    private static let copyWidth: CGFloat = 17
     let label: LocalizedStringKey
     let value: String
     var copyID: String?
     @State private var copySucceeded: Bool?
     @State private var copyRevision = 0
+    @Environment(\.alignsWithCopySymbols) private var alignsWithCopySymbols
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -185,18 +193,20 @@ struct DetailValue: View {
                     copySucceeded = NSPasteboard.general.setString(value, forType: .string)
                     copyRevision += 1
                 } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(value).multilineTextAlignment(.trailing)
-                            .monospacedDigit()
-                        Image(systemName: copySucceeded == true ? "checkmark" : copySucceeded == false ? "exclamationmark.circle" : "doc.on.doc")
-                            .contentTransition(.symbolEffect(.replace))
-                            .font(.caption2)
-                            .foregroundStyle(copySucceeded == true ? Color.green.symbolOnPanelGlass
-                                             : copySucceeded == false ? Color.red.symbolOnPanelGlass : .secondary)
-                            .frame(width: 12)
-                            .accessibilityHidden(true)
-                    }
-                    .help(copySucceeded == true ? Text("Copied") : copySucceeded == false ? Text("Copy failed") : Text("Copy"))
+                    Text(value).multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .padding(.trailing, Self.copyWidth)
+                        // On top, so that the symbol does not make the row taller.
+                        .overlay(alignment: .trailingFirstTextBaseline) {
+                            Image(systemName: copySucceeded == true ? "checkmark" : copySucceeded == false ? "exclamationmark.circle" : "doc.on.doc")
+                                .contentTransition(.symbolEffect(.replace))
+                                .font(.caption2)
+                                .foregroundStyle(copySucceeded == true ? Color.green.symbolOnPanelGlass
+                                                 : copySucceeded == false ? Color.red.symbolOnPanelGlass : .secondary)
+                                .frame(width: 12)
+                                .accessibilityHidden(true)
+                        }
+                        .help(copySucceeded == true ? Text("Copied") : copySucceeded == false ? Text("Copy failed") : Text("Copy"))
                 }
                 .buttonStyle(PanelActionStyle())
                 .accessibilityLabel(Text("\(Text(label)): \(value)"))
@@ -215,6 +225,7 @@ struct DetailValue: View {
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
                     .textSelection(.enabled)
+                    .padding(.trailing, alignsWithCopySymbols ? Self.copyWidth : 0)
             }
         }
         .font(.subheadline)

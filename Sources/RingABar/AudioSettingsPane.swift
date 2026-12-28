@@ -4,7 +4,7 @@ struct AudioSettingsPane: View {
     @Bindable var preferences: Preferences
     let monitor: AudioMonitor
     let isVisible: Bool
-    @State private var routes: AudioRoutes?
+    @State var routes: AudioRoutes?
     @State private var direction: AudioDirection = .output
 
     var body: some View {
@@ -34,28 +34,31 @@ struct AudioSettingsPane: View {
             }
 
             SettingsCard("Device order and visibility") {
-                VStack(alignment: .leading, spacing: 5) {
-                    Picker("Audio direction", selection: $direction) {
-                        ForEach(AudioDirection.allCases) { direction in Text(direction.title).tag(direction) }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("RingABar.settings.audio.direction")
-
-                    if let routes {
-                        let devices = preferences.audioDevices(in: routes, for: direction, includeHidden: true)
-                        if devices.isEmpty {
-                            Text("No available devices").foregroundStyle(.secondary)
-                        }
-                        ForEach(devices) { device in
-                            deviceRow(device, routes: routes, first: devices.first?.uid, last: devices.last?.uid)
-                        }
-                        Text("The current device remains visible.")
-                            .font(.callout).foregroundStyle(.secondary)
-                    } else {
-                        ProgressView("Reading audio devices…").controlSize(.small)
-                    }
+                Picker("Audio direction", selection: $direction) {
+                    ForEach(AudioDirection.allCases) { direction in Text(direction.title).tag(direction) }
                 }
-                .padding(13)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .buttonSizing(.flexible)
+                .accessibilityIdentifier("RingABar.settings.audio.direction")
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+
+                if let routes {
+                    let devices = preferences.audioDevices(in: routes, for: direction, includeHidden: true)
+                    if devices.isEmpty {
+                        Text("No available devices").foregroundStyle(.secondary)
+                            .padding(.horizontal, 13).padding(.bottom, 13)
+                    }
+                    ForEach(devices) { device in
+                        if device.uid != devices.first?.uid { SettingsRule() }
+                        deviceRow(device, routes: routes, first: devices.first?.uid, last: devices.last?.uid)
+                    }
+                    SettingsNote(title: "The current device remains visible.")
+                } else {
+                    ProgressView("Reading audio devices…").controlSize(.small)
+                        .padding(.horizontal, 13).padding(.bottom, 13)
+                }
             }
         }
         .task(id: isVisible) {
@@ -67,43 +70,31 @@ struct AudioSettingsPane: View {
     }
 
     private func deviceRow(_ device: AudioRoute, routes: AudioRoutes, first: String?, last: String?) -> some View {
-        HStack(spacing: 8) {
-            Toggle(isOn: Binding(
-                get: { !(preferences.hiddenAudio[direction]?.contains(device.uid) ?? false) },
-                set: { preferences.setAudioDeviceVisible($0, uid: device.uid, direction: direction) }
-            )) {
-                Label(device.name, systemImage: device.symbol)
-                    .lineLimit(1)
-            }
-            .toggleStyle(.checkbox)
-            .accessibilityIdentifier("RingABar.settings.audio.visible.\(direction.rawValue).\(device.id)")
-
-            Spacer(minLength: 0)
+        SettingsRow(title: "\(device.name)", symbol: device.symbol, tint: .cyan) {
             if routes.selectedID(for: direction) == device.id {
                 Image(systemName: "checkmark")
-                    .font(.caption.weight(.semibold))
+                    .fontWeight(.semibold)
                     .foregroundStyle(Color.accentColor)
                     .accessibilityLabel("Current device")
             }
+            Toggle(device.name, isOn: Binding(
+                get: { !(preferences.hiddenAudio[direction]?.contains(device.uid) ?? false) },
+                set: { preferences.setAudioDeviceVisible($0, uid: device.uid, direction: direction) }
+            ))
+            .toggleStyle(.switch).labelsHidden()
+            .controlSize(.small)
+            .accessibilityIdentifier("RingABar.settings.audio.visible.\(direction.rawValue).\(device.id)")
             moveButton(device, up: true, enabled: device.uid != first, routes: routes)
             moveButton(device, up: false, enabled: device.uid != last, routes: routes)
         }
+        .lineLimit(1)
     }
 
     private func moveButton(_ device: AudioRoute, up: Bool, enabled: Bool, routes: AudioRoutes) -> some View {
         let title = up ? Text("Move \(device.name) up") : Text("Move \(device.name) down")
-        return Button {
+        return SettingsMoveButton(title: title, up: up, enabled: enabled,
+                                  id: "RingABar.settings.audio.move.\(direction.rawValue).\(device.id).\(up ? "up" : "down")") {
             preferences.moveAudioDevice(device, by: up ? -1 : 1, in: routes, direction: direction)
-        } label: {
-            Image(systemName: up ? "chevron.up" : "chevron.down")
-                .font(.caption.weight(.semibold))
-                .frame(width: 22, height: 22)
         }
-        .buttonStyle(PanelActionStyle())
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.30)
-        .accessibilityLabel(title)
-        .help(title)
-        .accessibilityIdentifier("RingABar.settings.audio.move.\(direction.rawValue).\(device.id).\(up ? "up" : "down")")
     }
 }
