@@ -27,7 +27,7 @@ struct AirPodsControls: View {
                     if output.currentMode == .off { Text("Off").panelSecondaryText() }
                     if picker.failedAirPodsMode {
                         Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.orange.symbolOnPanelGlass)
                             .accessibilityLabel("Could not change listening mode.")
                             .accessibilityIdentifier("RingABar.audio.airpods.modeError")
                             .help(Text("Could not change listening mode."))

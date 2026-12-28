@@ -43,6 +43,8 @@ struct WiFiConnectionRenderTests {
         for field in fields {
             #expect(field.stringValue.isEmpty)
             #expect(field.bounds.width > 200)
+            #expect(!field.isBezeled && !field.isBordered,
+                    "The system's border makes the glass panel take about 120 MB more for a few seconds")
             let rect = field.convert(field.bounds, to: hosting)
             #expect(rect.minX >= 13 && rect.maxX <= 317, "Password input clipped outside 302 pt body")
         }

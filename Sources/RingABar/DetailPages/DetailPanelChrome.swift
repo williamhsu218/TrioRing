@@ -191,7 +191,8 @@ struct DetailValue: View {
                         Image(systemName: copySucceeded == true ? "checkmark" : copySucceeded == false ? "exclamationmark.circle" : "doc.on.doc")
                             .contentTransition(.symbolEffect(.replace))
                             .font(.caption2)
-                            .foregroundStyle(copySucceeded == true ? Color.green : copySucceeded == false ? Color.red : .secondary)
+                            .foregroundStyle(copySucceeded == true ? Color.green.symbolOnPanelGlass
+                                             : copySucceeded == false ? Color.red.symbolOnPanelGlass : .secondary)
                             .frame(width: 12)
                             .accessibilityHidden(true)
                     }

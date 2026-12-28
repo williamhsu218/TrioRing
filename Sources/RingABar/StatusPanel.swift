@@ -305,11 +305,11 @@ struct StatusPanel: View {
         let vpnError = vpnFailure.flatMap { $0.wanted == service?.state ? nil : $0.message }
         let proxyOnly = !connected && service == nil && vpn.proxy != nil
         let tint: Color = if vpnError != nil {
-            .red
+            Color.red.symbolOnPanelGlass
         } else if changing {
-            .orange
+            Color.orange.symbolOnPanelGlass
         } else if connected {
-            .green.opacity(0.72)
+            Color.green.symbolOnPanelGlass
         } else {
             .secondary
         }
@@ -500,7 +500,7 @@ struct StatusPanel: View {
                     }
                 } label: {
                     Image(systemName: current.symbol)
-                        .foregroundStyle(current == .low ? Color.yellow : current == .high ? .orange : .secondary)
+                        .foregroundStyle(modeTint(current))
                         .frame(width: Self.summaryActionWidth, height: Self.summaryActionWidth)
                 }
                 .menuStyle(.borderlessButton)
@@ -516,6 +516,14 @@ struct StatusPanel: View {
         }
     }
 
+    private func modeTint(_ mode: PowerMode) -> Color {
+        switch mode {
+        case .automatic: .secondary
+        case .low: Color.yellow.symbolOnPanelGlass
+        case .high: Color.orange.symbolOnPanelGlass
+        }
+    }
+
     private func batteryModeButton(_ mode: PowerMode, current: PowerMode, pluggedIn: Bool) -> some View {
         let active = mode == current
         let label: LocalizedStringKey = mode == .low ? "Low Power Mode" : "High Power Mode"
@@ -524,7 +532,7 @@ struct StatusPanel: View {
         } label: {
             Image(systemName: mode.symbol)
                 .font(.callout)
-                .foregroundStyle(active ? (mode == .low ? Color.yellow : .orange) : .secondary)
+                .foregroundStyle(active ? modeTint(mode) : .secondary)
                 .frame(width: Self.summaryActionWidth, height: Self.summaryActionWidth)
         }
         .buttonStyle(PanelActionStyle())
@@ -562,9 +570,9 @@ struct StatusPanel: View {
 
     private var batteryTint: Color {
         switch store.battery.accent(criticalLevel: preferences.icon.criticalLevel) {
-        case .charging: .green
-        case .lowPower: .yellow
-        case .critical: .red
+        case .charging: Color.green.symbolOnPanelGlass
+        case .lowPower: Color.yellow.symbolOnPanelGlass
+        case .critical: Color.red.symbolOnPanelGlass
         case nil: .secondary
         }
     }
@@ -787,7 +795,7 @@ struct StatusPanel: View {
                             .accessibilityHidden(true)
                     }
                     volumeSlider(device: device, volume: volume)
-                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                    AudioLevelText(level: volume)
                 }
                 .foregroundStyle(.secondary)
             } else {

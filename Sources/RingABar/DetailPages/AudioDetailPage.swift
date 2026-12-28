@@ -44,6 +44,19 @@ private struct AudioDirectionControl: NSViewRepresentable {
     }
 }
 
+/// The level next to a volume or gain slider. The slider itself reports it to VoiceOver.
+struct AudioLevelText: View {
+    let level: Double
+
+    var body: some View {
+        Text(level, format: .percent.precision(.fractionLength(0)))
+            .font(.caption.monospacedDigit())
+            .panelSecondaryText()
+            .frame(minWidth: 32, alignment: .trailing)
+            .accessibilityHidden(true)
+    }
+}
+
 struct AudioPage<OutputControls: View>: View {
     let store: StatusStore
     let preferences: Preferences
@@ -104,11 +117,7 @@ struct AudioPage<OutputControls: View>: View {
                 if direction == .input {
                     inputDeviceList(devices, current: routes.inputs.first { $0.id == routes.inputID }?.name)
                 } else {
-                    deviceList(devices)
-                    if let output = picker.airPodsOutput, output.deviceID == store.audio.deviceID {
-                        AirPodsControls(output: output, picker: picker, monitor: monitor)
-                            .id(output.uid)
-                    }
+                    deviceList(devices, airPods: picker.airPodsOutput.flatMap { $0.deviceID == store.audio.deviceID ? $0 : nil })
                 }
             } else {
                 ProgressView("Reading audio devices…").controlSize(.small)
@@ -159,21 +168,27 @@ struct AudioPage<OutputControls: View>: View {
         .animation(PanelMotion.animation(reduceMotion: reduceMotion), value: expanded)
     }
 
-    @ViewBuilder private func deviceList(_ devices: [AudioRoute]) -> some View {
+    @ViewBuilder private func deviceList(_ devices: [AudioRoute], airPods: AirPodsOutput? = nil) -> some View {
         if devices.isEmpty {
             Text("No available devices").font(.callout).panelSecondaryText()
         } else if devices.count <= 5 {
-            deviceRows(devices)
+            deviceRows(devices, airPods: airPods)
         } else {
-            ScrollView { deviceRows(devices) }
-                .frame(height: 5 * AudioDeviceRows.rowHeight)
-                .background(StableScrollViewport())
+            ScrollViewReader { proxy in
+                ScrollView { deviceRows(devices, airPods: airPods) }
+                    .frame(height: 5 * AudioDeviceRows.rowHeight)
+                    .background(StableScrollViewport())
+                    // The listening modes belong to a row that can be further down the list.
+                    .onChange(of: airPods?.deviceID, initial: true) { _, device in
+                        if let device { proxy.scrollTo(device, anchor: .top) }
+                    }
+            }
         }
     }
 
-    private func deviceRows(_ devices: [AudioRoute]) -> some View {
+    private func deviceRows(_ devices: [AudioRoute], airPods: AirPodsOutput?) -> some View {
         AudioDeviceRows(devices: devices, direction: direction, picker: picker, monitor: monitor,
-                        isPanelVisible: store.panelVisible)
+                        inlineAirPods: airPods, isPanelVisible: store.panelVisible)
     }
 
     private func inputControls(_ mute: AudioInputMute) -> some View {
@@ -191,13 +206,11 @@ struct AudioPage<OutputControls: View>: View {
                     .tint(mute.state == .muted ? .secondary : .accentColor)
                     .disabled(picker.pendingID != nil)
                     .accessibilityIdentifier("RingABar.audio.inputGain")
-                    Text(picker.displayedInputGain(gain), format: .percent.precision(.fractionLength(0)))
-                        .font(.caption.monospacedDigit())
-                        .frame(minWidth: 32, alignment: .trailing)
-                        .accessibilityHidden(true)
+                    AudioLevelText(level: picker.displayedInputGain(gain))
                 } else {
                     Text("Microphone gain controlled by device")
                         .font(.caption)
+                        .panelSecondaryText()
                         .accessibilityIdentifier("RingABar.audio.inputGainUnavailable")
                 }
             }

@@ -33,6 +33,20 @@ struct PanelGlassTintTests {
     }
 
     @Test(arguments: [false, true])
+    func symbolsCanBeSeenAndKeepMoreOfTheirColourThanText(dark: Bool) throws {
+        let grey = PanelGlassTint.backdrop(dark: dark)
+        let behind = PanelGlassTint.luminance(grey, grey, grey)
+        for (name, color) in Self.colors {
+            let symbol = luminance(try resolved(color.symbolOnPanelGlass, dark: dark))
+            let text = luminance(try resolved(color.onPanelGlass, dark: dark))
+            #expect(PanelGlassTint.contrast(symbol, behind) >= 3, "\(name)")
+            #expect(dark ? symbol <= text : symbol >= text, "\(name)")
+        }
+        let green = try resolved(Color.green.symbolOnPanelGlass, dark: dark)
+        #expect(green.greenComponent > green.redComponent * 1.5)
+    }
+
+    @Test(arguments: [false, true])
     func coloursStayRecognisable(dark: Bool) throws {
         let blue = try resolved(Color.blue.onPanelGlass, dark: dark)
         #expect(blue.blueComponent - blue.redComponent > 0.2)

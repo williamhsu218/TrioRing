@@ -4,6 +4,8 @@ import SwiftUI
 /// The native association outlives a dismissed panel; the draft does not.
 struct WiFiConnectionView: View {
     let controller: WiFiConnectionController
+    /// Off while the row of the network already shows that it is being joined.
+    var showsProgress = true
     let onOpenSettings: () -> Void
     @State private var password = ""
     @FocusState private var passwordFocused: Bool
@@ -14,22 +16,22 @@ struct WiFiConnectionView: View {
             case .idle:
                 EmptyView()
             case .connecting(let row):
-                feedbackCard(tint: .primary, backgroundOpacity: 0.05, borderOpacity: 0.08) {
-                    ProgressView { Text("Connecting to \(row.name)…").lineLimit(2) }
-                        .controlSize(.small)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                if showsProgress {
+                    feedbackCard(tint: .primary, backgroundOpacity: 0.05, borderOpacity: 0.08) {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small).accessibilityHidden(true)
+                            Text("Connecting to \(row.name)…").lineLimit(2)
+                        }
+                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("RingABar.network.connecting")
+                    }
                 }
             case .passwordRequired(let row, let error):
                 feedbackCard(tint: .primary, backgroundOpacity: 0.05, borderOpacity: 0.08) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Join \(row.name)").fontWeight(.medium).lineLimit(2)
                         if let error { Text(error.message).foregroundStyle(Color.red.onPanelGlass) }
-                        SecureField("Wi-Fi password", text: $password)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($passwordFocused)
-                            .onSubmit(submit)
-                            .accessibilityIdentifier("RingABar.network.password")
+                        passwordField
                         Text("TrioRing does not store passwords.").panelSecondaryText()
                         HStack {
                             Button("Cancel") { controller.dismissPrompt() }
@@ -52,7 +54,7 @@ struct WiFiConnectionView: View {
                             Text("Connected to \(row.name)").lineLimit(2)
                         } icon: {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
+                                .foregroundStyle(Color.green.symbolOnPanelGlass)
                         }
                         Spacer(minLength: 0)
                         dismissButton
@@ -96,6 +98,26 @@ struct WiFiConnectionView: View {
             password = ""
             controller.dismissPrompt()
         }
+    }
+
+    /// The system's rounded border makes the glass panel take about 120 MB more for a few seconds
+    /// whenever the field appears or goes away, so the outline is drawn here.
+    private var passwordField: some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        return SecureField("Wi-Fi password", text: $password)
+            .textFieldStyle(.plain)
+            .focused($passwordFocused)
+            .onSubmit(submit)
+            .accessibilityIdentifier("RingABar.network.password")
+            .padding(.horizontal, 7)
+            .frame(height: 24)
+            .background(Color.primary.opacity(0.07), in: shape)
+            .overlay {
+                shape.strokeBorder(passwordFocused ? Color.accentColor : Color.primary.opacity(0.15),
+                                   lineWidth: passwordFocused ? 1.5 : 0.5)
+            }
+            .contentShape(shape)
+            .onTapGesture { passwordFocused = true }
     }
 
     private func feedbackCard<Content: View>(tint: Color,

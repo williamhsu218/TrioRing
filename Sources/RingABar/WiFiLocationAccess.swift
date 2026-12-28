@@ -9,10 +9,11 @@ final class WiFiLocationAccess: NSObject, CLLocationManagerDelegate {
     private var didRequest = false
     private(set) var status: CLAuthorizationStatus = .notDetermined
 
-    override init() {
+    /// Tests pass a status, because a test runner has no location permission of its own.
+    init(status: CLAuthorizationStatus? = nil) {
         super.init()
-        status = manager.authorizationStatus
-        manager.delegate = self
+        self.status = status ?? manager.authorizationStatus
+        if status == nil { manager.delegate = self }
     }
 
     var allowed: Bool { status == .authorizedAlways }

@@ -41,9 +41,13 @@ struct BatterySettingsPane: View {
                         .padding(.horizontal, 13)
                         .padding(.vertical, 9)
                 }
-                FullChargeRow(actions: actions, reading: store.battery.reading,
-                              onSystemSettings: { NSWorkspace.shared.open(SystemSettingsPane.battery.url) })
-                    .padding(.horizontal, 13)
+                let fullCharge = FullChargeRow(actions: actions, reading: store.battery.reading,
+                                               onSystemSettings: { NSWorkspace.shared.open(SystemSettingsPane.battery.url) })
+                if fullCharge.hasContent {
+                    fullCharge
+                        .padding(.horizontal, 13)
+                        .padding(.bottom, 13)
+                }
             }
             SettingsCard("Power Modes") {
                 SettingsToggle(title: "Show Power Mode in the summary",

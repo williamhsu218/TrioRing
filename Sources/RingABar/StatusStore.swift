@@ -17,7 +17,7 @@ final class StatusStore {
     var iconSystemWatts: Int?
 
     // MARK: - Panel Navigation & Presentation State
-    let wifiConnection = WiFiConnectionController()
+    let wifiConnection: WiFiConnectionController
     private(set) var page = PanelPage.summary
     private(set) var navigationFocus: PanelNavigationFocus?
     private var summaryReturnFocus: PanelNavigationFocus?
@@ -45,6 +45,10 @@ final class StatusStore {
     var settingsVisible = false
 
     /// Audio state for the panel. The slider follows the pointer while writes catch up.
+    init(wifiConnection: WiFiConnectionController = WiFiConnectionController()) {
+        self.wifiConnection = wifiConnection
+    }
+
     var displayedAudio: AudioStatus {
         var status = audio
         if let volumeDraft, volumeDraft.deviceID == audio.deviceID { status.volume = volumeDraft.value }

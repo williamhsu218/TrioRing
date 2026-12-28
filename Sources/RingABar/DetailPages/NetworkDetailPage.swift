@@ -21,17 +21,30 @@ struct NetworkPage: View {
     private var connectionPresentationID: String {
         switch connection.phase {
         case .idle: "idle"
-        case .connecting(let row): "connecting:" + row.id
+        // The list must stay where it was clicked.
+        case .connecting(let row): showsProgressInRow(row) ? "idle" : "connecting:" + row.id
         case .passwordRequired(let row, _): "password:" + row.id
         case .connected(let row): "connected:" + row.id
         case .failed(let row, _): "failed:" + row.id
         }
     }
+    /// The network that was clicked in the list. Its row then shows the progress. A join from the
+    /// password card shows it in the card, because the row can be far down the list.
+    @State private var joiningFromRow: String?
     @State private var refresh = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var scanFailed = false
     @State private var scanning = false
+
+    private func showsProgressInRow(_ row: NearbyWiFi.Row) -> Bool {
+        guard joiningFromRow == row.id, let nearby else { return false }
+        return (nearby.known + nearby.other).contains { $0.id == row.id }
+    }
+
+    private var progressIsInRow: Bool {
+        if case .connecting(let row) = connection.phase { showsProgressInRow(row) } else { false }
+    }
 
     private struct ScanRequest: Equatable {
         let identity: NetworkPageIdentity
@@ -48,6 +61,9 @@ struct NetworkPage: View {
         // not leave password/progress feedback above the scrolled viewport.
         DetailPanel(height: height, scrollContentID: connectionPresentationID) {
             PageHeader(title: wifi ? "Wi-Fi" : "Ethernet", navigationFocus: navigationFocus, onBack: onBack) {
+                if wifi, preferences.showsWiFiPower {
+                    wifiSwitch.labelsHidden()
+                }
                 Button(action: onOpenAppSettings) {
                     DetailHeaderAction(symbol: "gearshape")
                 }
@@ -71,17 +87,19 @@ struct NetworkPage: View {
             }
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                if wifi { wifiPower }
+                if wifi { wifiPowerError }
                 // Above the Ethernet details too, where a prompt is in view after scrolling
                 // to the top. One position keeps a typed password if the cable is unplugged.
                 if wifiControls {
-                    WiFiConnectionView(controller: connection, onOpenSettings: { onOpenSettings(.wifi) })
+                    WiFiConnectionView(controller: connection, showsProgress: !progressIsInRow,
+                                       onOpenSettings: { onOpenSettings(.wifi) })
                 }
                 connectionDisclosure
                 if wifiControls {
                     if !wifi {
                         Divider()
-                        wifiPower
+                        if preferences.showsWiFiPower { wifiSwitch }
+                        wifiPowerError
                     }
                     wifiNetworks
                 }
@@ -131,6 +149,7 @@ struct NetworkPage: View {
             scanning = false
         }
         .onChange(of: connection.phase) { _, phase in
+            if !connection.busy { joiningFromRow = nil }
             guard case .connected = phase else { return }
             monitor.refresh()
             cache.scannedAt = nil
@@ -157,14 +176,17 @@ struct NetworkPage: View {
         return wifiReady && connectionReady
     }
 
-    @ViewBuilder private var wifiPower: some View {
-        if preferences.showsWiFiPower {
-            Toggle("Wi-Fi", isOn: Binding(get: { store.network.wifiPowered == true }, set: { _ in onTogglePower() }))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(connection.busy || store.network.wifiPowered == nil)
-                .accessibilityIdentifier("RingABar.network.wifiPower")
+    private var wifiSwitch: some View {
+        Toggle(isOn: Binding(get: { store.network.wifiPowered == true }, set: { _ in onTogglePower() })) {
+            Text("Wi-Fi").frame(maxWidth: .infinity, alignment: .leading)
         }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .disabled(connection.busy || store.network.wifiPowered == nil)
+        .accessibilityIdentifier("RingABar.network.wifiPower")
+    }
+
+    @ViewBuilder private var wifiPowerError: some View {
         if store.network.wifiPowerFailed {
             Text("Could not change Wi-Fi power").font(.caption).foregroundStyle(Color.red.onPanelGlass)
         }
@@ -282,6 +304,7 @@ struct NetworkPage: View {
             row.secured ? "Secured network" : "Wi-Fi network"
         }
         return Button {
+            joiningFromRow = row.id
             Task { await connection.join(row, currentSSID: nearby?.current?.ssidData) }
         } label: {
             HStack(spacing: 10) {
@@ -303,7 +326,7 @@ struct NetworkPage: View {
                         .foregroundStyle(.secondary).accessibilityHidden(true)
                 }
                 ZStack {
-                    if connecting {
+                    if connecting && progressIsInRow {
                         ProgressView().controlSize(.mini)
                     } else {
                         Image(systemName: current && store.network.wifiIsHotspot ? "personalhotspot" : "wifi", variableValue: bars)
