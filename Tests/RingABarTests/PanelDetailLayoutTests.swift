@@ -208,8 +208,8 @@ private class HostedPage {
     }
 
     func press(_ identifier: String, label: String? = nil) throws {
-        let element = try #require(element(identifier, label: label))
-        #expect(element.object.accessibilityPerformPress?() == true)
+        let target = try #require(element(identifier, label: label))
+        #expect(target.object.accessibilityPerformPress?() == true)
     }
 
     func views<V: NSView>(_ type: V.Type) -> [V] {
