@@ -6,21 +6,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.51</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.51</link>
-      <description sparkle:format="markdown"><![CDATA[设置更统一，连接详情更整齐。
+      <title>TrioRing 0.7.52</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.52</link>
+      <description sparkle:format="markdown"><![CDATA[设置窗口更安静。
 
-- 音频设备的显示和排序改用开关，和「状态面板」页一致。
-- 连接详情里的数值全部右对齐，复制图标单独一列。
-- 设置里的卡片换成浅灰底，和系统设置一样容易分清。打开「增强对比度」时会显示描边。]]></description>
-      <pubDate>Mon, 28 Dec 2026 05:51:34 +0000</pubDate>
-      <sparkle:version>63</sparkle:version>
-      <sparkle:shortVersionString>0.7.51</sparkle:shortVersionString>
+- 切换设置页面时，标题下面不再有一条线时有时无。
+- 页面滚动时，内容在标题下方截断，不会跑到标题后面。]]></description>
+      <pubDate>Mon, 28 Dec 2026 06:49:47 +0000</pubDate>
+      <sparkle:version>64</sparkle:version>
+      <sparkle:shortVersionString>0.7.52</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.51/TrioRing-0.7.51-arm64.dmg" length="1473729" type="application/octet-stream" sparkle:edSignature="UnstlPORI6GwlymTaRtca/xn/2cBBc3cMHEHQPN3IotecNbyKqEUs/bBfrU4AGGxK9z5zqpMS4qTyElWEr+JDw=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.52/TrioRing-0.7.52-arm64.dmg" length="1473053" type="application/octet-stream" sparkle:edSignature="rFOBoJM6xSFCSl94Y9wHaO80Hkt38tidIcE5a2STY+qPhQEkOtVsZSgT974QY0IFvKfvdkxmcKBiyi5LdvxODg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: rSbc5AnUjl4WPKgPCFuDwJhTWRWQgxdXylAR0nqQkraCwgAGZ9stMQvWB8uRazZ1LqREuPhu/ZNen0peE5DWDA==
-length: 1642
+edSignature: iaJQAb48nNvkjS6vGb5zVIE3KCHSAA9AHzW9z8Ovq6wVPkK0b2p7tPy1AQA+Cw7iy7QWt/nFzaPAeZyj2EXVDw==
+length: 1498
 -->
