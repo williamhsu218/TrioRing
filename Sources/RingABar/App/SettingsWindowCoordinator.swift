@@ -81,6 +81,8 @@ final class SettingsWindowCoordinator: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: content)
         window.title = String(localized: page.title)
         window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        // Its background drew a line below the title that came and went between the pages.
+        window.titlebarAppearsTransparent = true
         window.contentMinSize = SettingsView.windowSize
         window.isReleasedWhenClosed = false
         window.setContentSize(SettingsView.windowSize)

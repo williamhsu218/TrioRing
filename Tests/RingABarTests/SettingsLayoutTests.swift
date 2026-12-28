@@ -18,6 +18,34 @@ struct SettingsLayoutTests {
         #expect(settings.window.titleVisibility == .visible)
     }
 
+    /// The line below the title was missing while a page opened and appeared a moment later.
+    @Test func noLineAppearsBelowTheTitle() async throws {
+        let settings = try await SettingsPage()
+        defer { settings.close() }
+        #expect(try settings.shades(from: 20, to: 35).count == 1)
+        for category in SettingsCategory.allCases where category != .icon {
+            settings.store.settingsCategory = category
+            try await settings.settle()
+            try await settings.settle()
+            #expect(try settings.shades(from: 20, to: 35).count == 1, "\(category)")
+        }
+    }
+
+    @Test func aScrolledPageEndsBelowTheTitle() async throws {
+        let settings = try await SettingsPage()
+        defer { settings.close() }
+        settings.store.settingsCategory = .panel
+        settings.window.setContentSize(.init(width: SettingsView.windowSize.width, height: 300))
+        try await settings.settle()
+        let scroll = try #require(settings.views(NSScrollView.self).max { $0.frame.width < $1.frame.width })
+        scroll.contentView.scroll(to: .init(x: 0, y: 40))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settings.settle()
+        try #require(scroll.contentView.bounds.minY == 40)
+        #expect(try settings.shades(from: 4, to: 31).count == 1)
+        #expect(try settings.shades(from: 33, to: 60).count > 1)
+    }
+
     /// The scroll bar takes up space when the user chose to see it always, or uses a mouse.
     @Test func theCardsStayInPlaceOnAPageThatScrolls() async throws {
         let settings = try await SettingsPage()
@@ -102,6 +130,18 @@ private final class SettingsPage: HostedPage {
             onRecordShortcut: {}, onCancelShortcut: {})
         try super.init(window: SettingsWindowCoordinator.makeWindow(NSHostingController(rootView: view), page: .icon))
         try await settle()
+    }
+
+    /// The colours in a strip right of the title, between two distances from the top of the window.
+    func shades(from top: CGFloat, to bottom: CGFloat) throws -> Set<Int> {
+        let frame = try #require(hosting.superview)
+        let bitmap = try #require(frame.bitmapImageRepForCachingDisplay(in: frame.bounds))
+        frame.cacheDisplay(in: frame.bounds, to: bitmap)
+        let scale = CGFloat(bitmap.pixelsHigh) / frame.bounds.height
+        return Set(try (Int(top * scale)..<Int(bottom * scale)).map { y in
+            let colour = try #require(bitmap.colorAt(x: Int(430 * scale), y: y)?.usingColorSpace(.sRGB))
+            return Int((colour.redComponent * 255).rounded())
+        })
     }
 
     override func close() {

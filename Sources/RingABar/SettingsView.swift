@@ -100,6 +100,8 @@ struct SettingsView: View {
                     .transition(reduceMotion ? .identity : .opacity)
                 }
                 .animation(PanelMotion.animation(reduceMotion: reduceMotion), value: contentID)
+                // The title bar has no background of its own.
+                .clipped()
             }
             .navigationTitle(Text(category.title))
         }
