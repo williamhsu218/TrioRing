@@ -21,7 +21,6 @@ struct AppIconSettingsPane: View {
     let leaf: AppIconLeaf
     let previewIsDark: Bool
 
-    @State private var showsGuide = false
     @State private var showsConnectionStyles = false
 
     var body: some View {
@@ -38,40 +37,13 @@ struct AppIconSettingsPane: View {
     private var overall: some View {
         Group {
             SettingsCard {
-                SettingsRow(title: "Meet your icon", symbol: "questionmark.circle", tint: .indigo) {
-                    Button {
-                        showsGuide.toggle()
-                    } label: {
-                        Label("Open Guide", systemImage: "macwindow")
-                    }
-                    .accessibilityIdentifier("RingABar.settings.icon.guide")
-                    .popover(isPresented: $showsGuide) {
-                        HStack(alignment: .center, spacing: 16) {
-                            if let icon = sample().image(size: 64, layer: .preview) {
-                                Image(nsImage: icon).accessibilityHidden(true)
-                            }
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Top Arc").font(.headline)
-                                Text("Battery level and charging state")
-                                Text("Middle Icon").font(.headline)
-                                Text("Your selected status source")
-                                Text("Bottom Indicator").font(.headline)
-                                Text("Current output volume")
-                            }
-                        }
-                        .padding(20)
-                    }
-                }
-            }
-            SettingsCard("Menu Bar Icon") {
                 slider("Icon Size", symbol: "macwindow", tint: .indigo, value: $preferences.icon.menuBarSize,
                        range: IconPreferences.menuBarSizes, suffix: " pt", id: "icon.size")
                 if preferences.icon.menuBarSize > store.maximumMenuBarIconSize {
                     SettingsRule()
                     SettingsNote(title: "This display fits up to \(store.maximumMenuBarIconSize) pt in the menu bar.")
                 }
-            }
-            SettingsCard("Status Icon") {
+                SettingsRule()
                 SettingsRow(title: "Ring Stroke Width",
                             symbol: "circle.dotted", tint: .indigo) {
                     HStack(alignment: .top, spacing: 12) {

@@ -114,7 +114,7 @@ struct BatteryPage: View {
         if actions.showsCalibrationStatus || showsLimitControls || fallbackLimit.map({ $0 < 100 }) == true || fullCharge.hasContent {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Charging Management")
-                    .font(.caption.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                     .panelSecondaryText()
                     .accessibilityAddTraits(.isHeader)
                 if actions.showsCalibrationStatus {
@@ -211,7 +211,7 @@ struct BatteryPage: View {
                 }
                 DetailValue(label: "Cycle count", value: details.cycleCount?.formatted() ?? unknown)
             } else {
-                Text("Reading battery health…").font(.caption).panelSecondaryText()
+                Text("Reading battery health…").font(.subheadline).panelSecondaryText()
             }
             DetailValue(label: "System uptime", value: Duration.seconds(details?.uptime ?? ProcessInfo.processInfo.systemUptime)
                 .formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))
@@ -230,7 +230,7 @@ struct BatteryPage: View {
                 DetailValue(label: "Battery current", value: String(localized: "\(decimal(amps)) A"))
             }
         }
-        .font(.caption)
+        .font(.subheadline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("RingABar.battery.explanation")
     }
@@ -254,9 +254,9 @@ struct BatteryPage: View {
             .disabled(actions.modeBusy)
             .accessibilityIdentifier("RingABar.battery.powerMode")
             if actions.modeBusy {
-                ProgressView("Waiting for macOS…").controlSize(.small).font(.caption)
+                ProgressView("Waiting for macOS…").controlSize(.small).font(.subheadline)
             }
-            if let error = actions.modeError { Text(error).font(.caption).foregroundStyle(Color.red.onPanelGlass) }
+            if let error = actions.modeError { Text(error).font(.subheadline).foregroundStyle(Color.red.onPanelGlass) }
         }
     }
 

@@ -261,7 +261,7 @@ struct StatusPanel: View {
                                   onSystemSettings: { onSystemSettings(.battery) })
                 }
                 if preferences.showsPowerMode, let error = batteryActions.modeError {
-                    Text(error).font(.caption).foregroundStyle(Color.red.onPanelGlass)
+                    Text(error).font(.subheadline).foregroundStyle(Color.red.onPanelGlass)
                 }
             }
         case .network:
@@ -337,7 +337,7 @@ struct StatusPanel: View {
                 subtitle(status, truncation: vpn.proxy == nil ? .tail : .middle)
                 if let vpnError {
                     Text(vpnError)
-                        .font(.caption2)
+                        .font(.subheadline)
                         .foregroundStyle(Color.red.onPanelGlass)
                         .lineLimit(2)
                 }
@@ -657,7 +657,7 @@ struct StatusPanel: View {
                     }
                     if devicePicker.failedDirection == .output {
                         Text("Could not switch audio device.")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundStyle(Color.red.onPanelGlass)
                             .padding(.horizontal, 7)
                     }
@@ -680,9 +680,9 @@ struct StatusPanel: View {
             HStack(spacing: 4) {
                 if let percent {
                     Text(Double(percent) / 100, format: .percent.precision(.fractionLength(0)))
-                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
                         .fixedSize()
-                        .frame(minWidth: Self.summaryActionWidth, alignment: .trailing)
+                        .frame(minWidth: AudioLevelText.width, alignment: .trailing)
                 } else {
                     Text(verbatim: audioDevicesVisible && store.audio.deviceID != nil
                          ? String(localized: "Volume controlled by device") : deviceName)
@@ -777,7 +777,7 @@ struct StatusPanel: View {
 
     private var audioControlError: some View {
         Text("Could not change audio. Try again.")
-            .font(.caption)
+            .font(.subheadline)
             .foregroundStyle(Color.red.onPanelGlass)
             .accessibilityIdentifier("RingABar.audioError")
     }
@@ -855,7 +855,7 @@ struct StatusPanel: View {
     /// A summary row's single secondary line, matching the headline's width.
     private func subtitle(_ text: String, truncation: Text.TruncationMode = .tail) -> some View {
         Text(text)
-            .font(.caption)
+            .font(.subheadline)
             .panelSecondaryText()
             .lineLimit(1)
             .truncationMode(truncation)
@@ -863,7 +863,7 @@ struct StatusPanel: View {
 
     private func detail(_ text: String) -> some View {
         Text(text)
-            .font(.caption)
+            .font(.subheadline)
             .panelSecondaryText()
             .lineLimit(2)
     }

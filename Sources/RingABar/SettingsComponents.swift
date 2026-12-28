@@ -163,7 +163,6 @@ struct ShortcutSettingsRow: View {
     var body: some View {
         SettingsCard("Keyboard Shortcuts") {
             SettingsRow(title: "Open or close the status panel",
-                        subtitle: "Use a shortcut from any app.",
                         symbol: "command", tint: .gray) {
                 if controller.isRecording {
                     Text("Type shortcut…")

@@ -84,7 +84,7 @@ struct WiFiConnectionView: View {
                 }
             }
         }
-        .font(.caption)
+        .font(.subheadline)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: controller.phase) { _, phase in
             password = ""

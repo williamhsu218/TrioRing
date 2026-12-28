@@ -50,7 +50,7 @@ struct AudioSettingsPane: View {
                             deviceRow(device, routes: routes, first: devices.first?.uid, last: devices.last?.uid)
                         }
                         Text("The current device remains visible.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(.secondary)
                     } else {
                         ProgressView("Reading audio devices…").controlSize(.small)
                     }

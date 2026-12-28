@@ -16,7 +16,7 @@ struct BatterySettingsPane: View {
                             Text(Double(reading.percent) / 100, format: .percent).monospacedDigit()
                             if let limit = actions.temporarilyOverriddenLimit ?? actions.currentChargeLimit ?? reading.chargeLimit,
                                limit < 100 {
-                                Text("Limit \(limit)%").font(.caption).foregroundStyle(.secondary)
+                                Text("Limit \(limit)%").font(.callout).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -26,22 +26,21 @@ struct BatterySettingsPane: View {
             }
             SettingsCard("Charging Management") {
                 SettingsToggle(title: "Show Charge to Full Now in the summary",
-                               subtitle: "Show the macOS action to temporarily charge past an eligible limit or pause.",
                                symbol: "bolt.badge.clock.fill", tint: .green,
                                isOn: $preferences.showsChargeAction, id: "RingABar.settings.showChargeAction")
                 if actions.showsCalibrationStatus {
                     SettingsRule()
-                    BatteryCalibrationRow(status: actions.calibration.status)
+                    BatteryCalibrationRow(status: actions.calibration.status, inSettings: true)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 9)
                 }
                 if let reading = store.battery.reading, !actions.availableChargeLimits.isEmpty {
                     SettingsRule()
-                    ChargeLimitControls(actions: actions, reading: reading)
+                    ChargeLimitControls(actions: actions, reading: reading, inSettings: true)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 9)
                 }
-                let fullCharge = FullChargeRow(actions: actions, reading: store.battery.reading,
+                let fullCharge = FullChargeRow(actions: actions, reading: store.battery.reading, inSettings: true,
                                                onSystemSettings: { NSWorkspace.shared.open(SystemSettingsPane.battery.url) })
                 if fullCharge.hasContent {
                     fullCharge
@@ -59,7 +58,6 @@ struct BatterySettingsPane: View {
             }
             SettingsCard("Power Flow") {
                 SettingsToggle(title: "Show power flow diagram",
-                               subtitle: "Show input and output power in Battery Details.",
                                symbol: "arrow.triangle.branch", tint: .orange,
                                isOn: $preferences.showsPowerFlow, id: "RingABar.settings.showPowerFlow")
                 SettingsNote(title: "USB readings are per port. Accessories behind a hub share its reading.")

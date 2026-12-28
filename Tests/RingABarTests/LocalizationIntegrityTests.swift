@@ -35,6 +35,20 @@ struct LocalizationIntegrityTests {
         #expect(missing.isEmpty, "Missing zh-Hans Localizable.strings entries:\n\(missing.joined(separator: "\n"))")
     }
 
+    /// A second entry silently replaces the first. The panel's first page has one name in every text.
+    @Test func theSimplifiedChineseTableIsConsistent() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let content = try String(contentsOf: root.appendingPathComponent("Resources/zh-Hans.lproj/Localizable.strings"), encoding: .utf8)
+        let entries = content.split(separator: "\n").filter { $0.hasPrefix("\"") }
+        let keys = entries.compactMap { $0.components(separatedBy: "\" = \"").first }
+        let repeated = Dictionary(grouping: keys, by: { $0 }).filter { $0.value.count > 1 }.keys.sorted()
+        #expect(repeated.isEmpty)
+        #expect(entries.filter { $0.contains("摘要") || $0.contains("“") }.isEmpty)
+    }
+
     private func normalizedKeyCandidates(for raw: String) -> [String] {
         // Unescape literal quotes if any, then normalize Swift string interpolation.
         let unescaped = raw.replacingOccurrences(of: #"\""#, with: "\"")

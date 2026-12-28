@@ -33,7 +33,7 @@ struct AirPodsControls: View {
                             .help(Text("Could not change listening mode."))
                     }
                 }
-                .font(.caption)
+                .font(.subheadline)
             }
         }
         .padding(.horizontal, 7)

@@ -1,4 +1,7 @@
 import AppKit
+import os
+import PowerUIBridge
+import ServiceManagement
 import SwiftUI
 import Testing
 @testable import RingABar
@@ -101,6 +104,37 @@ struct PanelDetailLayoutTests {
         #expect(trailing >= 38, "The level needs 32 points and its distance from the slider")
     }
 
+    /// A wider number would shorten the slider while it is dragged.
+    @Test func theVolumeLevelIsAsWideFor100PercentAsForLess() {
+        #expect(NSHostingView(rootView: AudioLevelText(level: 1)).fittingSize.width == AudioLevelText.width)
+        #expect(NSHostingView(rootView: AudioLevelText(level: 0.05)).fittingSize.width == AudioLevelText.width)
+    }
+
+    @Test(arguments: AudioDirection.allCases) func muteIsRedForTheOutputAndTheMicrophone(direction: AudioDirection) async throws {
+        let page: HostedPage = if direction == .input {
+            try await OutputPage(devices: 1, airPodsAt: 0, direction: .input, muted: true)
+        } else {
+            try await StatusPage { store in
+                store.audio = .init(deviceID: 1, deviceName: "Fixture", volume: 0.63, muted: true, canSetVolume: true, canMute: true)
+                store.navigate(to: .details(.audio))
+            }
+        }
+        defer { page.close() }
+        let bitmap = try #require(page.hosting.bitmapImageRepForCachingDisplay(in: page.hosting.bounds))
+        page.hosting.cacheDisplay(in: page.hosting.bounds, to: bitmap)
+        var red = 0, blue = 0
+        // Below the direction control, where the symbol is the first thing in its row.
+        for y in Int(Double(bitmap.pixelsHigh) * 92 / 420)..<Int(Double(bitmap.pixelsHigh) * 124 / 420) {
+            for x in 0..<Int(Double(bitmap.pixelsWide) * 0.13) {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), color.alphaComponent > 0.5 else { continue }
+                if color.redComponent > color.blueComponent * 1.4, color.redComponent > color.greenComponent * 1.6 { red += 1 }
+                if color.blueComponent > color.redComponent * 1.4 { blue += 1 }
+            }
+        }
+        #expect(red > 20)
+        #expect(blue == 0)
+    }
+
     // MARK: Colours
 
     enum Signal: CaseIterable { case vpn, charging, lowPower, critical }
@@ -133,6 +167,64 @@ struct PanelDetailLayoutTests {
         #expect(best >= 3)
     }
 
+    // MARK: Charging
+
+    /// Where the text of a row begins, after its symbol.
+    private func textStart<Row: View>(_ row: Row) throws -> CGFloat {
+        let size = CGSize(width: 300, height: 34)
+        let page = HostedPage(row.frame(width: size.width, height: size.height, alignment: .leading)
+            .background(.white).environment(\.colorScheme, .light), size: size)
+        page.window.appearance = NSAppearance(named: .aqua)
+        defer { page.close() }
+        page.hosting.layoutSubtreeIfNeeded()
+        let bitmap = try #require(page.hosting.bitmapImageRepForCachingDisplay(in: page.hosting.bounds))
+        page.hosting.cacheDisplay(in: page.hosting.bounds, to: bitmap)
+        let scale = CGFloat(bitmap.pixelsWide) / size.width
+        var lastDark: Int?
+        for x in 0..<bitmap.pixelsWide {
+            let dark = (0..<bitmap.pixelsHigh).contains { y in
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+                return color.redComponent + color.greenComponent + color.blueComponent < 1.5
+            }
+            guard dark else { continue }
+            if let lastDark, CGFloat(x - lastDark) > 4 * scale { return CGFloat(x) / scale }
+            lastDark = x
+        }
+        Issue.record("No text after the symbol")
+        return 0
+    }
+
+    @Test(arguments: [false, true]) func theChargingRowsLineUp(inSettings: Bool) throws {
+        try withChargingActions { actions, reading in
+            let calibration = try textStart(BatteryCalibrationRow(status: .inactive, inSettings: inSettings))
+            let limit = try textStart(ChargeLimitControls(actions: actions, reading: reading, inSettings: inSettings))
+            let button = try textStart(FullChargeRow(actions: actions, reading: reading, inSettings: inSettings, onSystemSettings: {}))
+            // Letters begin up to a point after their frame.
+            let expected: ClosedRange<CGFloat> = inSettings ? 38...39.5 : 34...35.5
+            #expect(expected.contains(calibration))
+            #expect(expected.contains(limit))
+            #expect(expected.contains(button))
+        }
+    }
+
+    @Test func theChargeButtonInTheSummaryLinesUpWithTheRowAbove() throws {
+        try withChargingActions { actions, reading in
+            let start = try textStart(FullChargeRow(actions: actions, reading: reading, compact: true, onSystemSettings: {}))
+            // The symbol's 24 points and the distance of 10 from it.
+            #expect((34...35.5).contains(start))
+        }
+    }
+
+    private func withChargingActions(_ body: (BatteryActions, BatteryReading) throws -> Void) throws {
+        let suite = try TemporaryDefaults.newSuite()
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { TemporaryDefaults.remove(suite) }
+        let actions = BatteryActions(defaults: defaults, isExternalChargeManagerRunning: { false })
+        actions.apply(.init(charge: TRChargeState(valid: true, mode: 1, limit: 80, canResume: false, allowedLimits: 1 | 1 << 20),
+                            systemCalibration: .inactive, storedLimit: 80))
+        try body(actions, .init(percent: 80, pluggedIn: true, chargeLimit: 80))
+    }
+
     // MARK: Battery settings
 
     @Test func theChargeButtonKeepsItsDistanceFromTheEndOfTheCard() async throws {
@@ -155,9 +247,18 @@ struct PanelDetailLayoutTests {
 
 /// A view in a window off screen, with its accessibility elements.
 @MainActor
-private class HostedPage {
+class HostedPage {
     let window: NSWindow
     let hosting: NSView
+
+    init(window: NSWindow) throws {
+        _ = NSApplication.shared
+        self.window = window
+        hosting = try #require(window.contentView)
+        window.setFrameOrigin(.init(x: -20000, y: -20000))
+        window.orderFront(nil)
+        Self.readsAccessibility(true)
+    }
 
     init<Content: View>(_ content: Content, size: CGSize) {
         _ = NSApplication.shared
@@ -302,21 +403,27 @@ private final class StatusPage: HostedPage {
 private final class OutputPage: HostedPage {
     private let suite: String
 
-    init(devices: Int, airPodsAt index: Int) async throws {
+    init(devices: Int, airPodsAt index: Int, direction: AudioDirection = .output, muted: Bool = false) async throws {
         suite = try TemporaryDefaults.newSuite()
         let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: suite)))
         let outputs = (0..<devices).map { AudioRoute(id: UInt32($0), uid: "fixture.\($0)", name: "Output \($0)", symbol: "display") }
         let airPods = AirPodsOutput(deviceID: UInt32(index), uid: "fixture.\(index)", currentMode: .transparency,
                                     supportedModes: [.noiseCancellation, .transparency, .adaptive])
-        let routes = AudioRoutes(outputs: outputs, inputs: [], outputID: UInt32(index), inputID: nil,
-                                 inputGain: nil, inputMute: nil, airPodsOutput: airPods)
+        let microphone = AudioRoute(id: 100, uid: "fixture.input", name: "Input", symbol: "mic")
+        let routes = AudioRoutes(outputs: outputs, inputs: [microphone], outputID: UInt32(index), inputID: microphone.id,
+                                 inputGain: .init(deviceID: microphone.id, uid: microphone.uid, value: 0.6, canSet: true),
+                                 inputMute: .init(deviceID: microphone.id, uid: microphone.uid, state: muted ? .muted : .unmuted, canSet: true),
+                                 airPodsOutput: airPods)
         let picker = AudioDevicePicker()
         await picker.refresh(on: AsyncStream { $0.finish() }) { routes }
         let store = StatusStore()
-        store.audio = .init(deviceID: UInt32(index), deviceName: "Output \(index)", volume: 0.63, muted: false,
+        store.audio = .init(deviceID: UInt32(index), deviceName: "Output \(index)", volume: 0.63, muted: muted,
                             canSetVolume: true, canMute: true)
-        super.init(Fixture(store: store, preferences: preferences, picker: picker),
+        store.audioDirection = direction
+        super.init(Fixture(store: store, preferences: preferences, picker: picker)
+            .background(Color(white: 0.96)).environment(\.colorScheme, .light),
                    size: .init(width: AnchoredPanel.width, height: 420))
+        window.appearance = NSAppearance(named: .aqua)
         try await settle()
     }
 

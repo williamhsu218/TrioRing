@@ -62,14 +62,8 @@ final class SettingsWindowCoordinator: NSObject, NSWindowDelegate {
                     set: { [updaterState] in updaterState.setAutomaticallyChecksForUpdates($0) }
                 )
             ))
-            let window = NSWindow(contentViewController: hosting)
-            window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
-            window.titleVisibility = .hidden
-            window.contentMinSize = SettingsView.windowSize
-            window.title = String(localized: "TrioRing Settings")
-            window.isReleasedWhenClosed = false
+            let window = Self.makeWindow(hosting, page: store.settingsCategory ?? .icon)
             window.delegate = self
-            window.setContentSize(SettingsView.windowSize)
             if !window.setFrameUsingName("TrioRingSettings") { window.center() }
             window.setFrameAutosaveName("TrioRingSettings")
             window.setAccessibilityIdentifier("RingABar.settingsWindow")
@@ -80,6 +74,17 @@ final class SettingsWindowCoordinator: NSObject, NSWindowDelegate {
         windowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
         logger.notice("Settings opened")
+    }
+
+    /// SwiftUI updates the title only when another page is opened, so the first page's is set here.
+    static func makeWindow(_ content: NSViewController, page: SettingsCategory) -> NSWindow {
+        let window = NSWindow(contentViewController: content)
+        window.title = String(localized: page.title)
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.contentMinSize = SettingsView.windowSize
+        window.isReleasedWhenClosed = false
+        window.setContentSize(SettingsView.windowSize)
+        return window
     }
 
     func stop() {

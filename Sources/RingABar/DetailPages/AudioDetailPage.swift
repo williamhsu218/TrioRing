@@ -46,13 +46,15 @@ private struct AudioDirectionControl: NSViewRepresentable {
 
 /// The level next to a volume or gain slider. The slider itself reports it to VoiceOver.
 struct AudioLevelText: View {
+    /// Fits 100%, so that the slider keeps its length.
+    static let width: CGFloat = 34
     let level: Double
 
     var body: some View {
         Text(level, format: .percent.precision(.fractionLength(0)))
-            .font(.caption.monospacedDigit())
+            .font(.subheadline.monospacedDigit())
             .panelSecondaryText()
-            .frame(minWidth: 32, alignment: .trailing)
+            .frame(minWidth: Self.width, alignment: .trailing)
             .accessibilityHidden(true)
     }
 }
@@ -124,7 +126,7 @@ struct AudioPage<OutputControls: View>: View {
             }
 
             if picker.failedDirection == direction {
-                Text("Could not switch audio device.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
+                Text("Could not switch audio device.").font(.subheadline).foregroundStyle(Color.red.onPanelGlass)
             }
             Divider()
             DetailSettingsLink("System Sound Settings…", id: "RingABar.audio.systemSettings", action: onOpenSettings)
@@ -209,17 +211,17 @@ struct AudioPage<OutputControls: View>: View {
                     AudioLevelText(level: picker.displayedInputGain(gain))
                 } else {
                     Text("Microphone gain controlled by device")
-                        .font(.caption)
+                        .font(.subheadline)
                         .panelSecondaryText()
                         .accessibilityIdentifier("RingABar.audio.inputGainUnavailable")
                 }
             }
             .foregroundStyle(.secondary)
             if picker.failedInputGain {
-                Text("Could not change microphone gain.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
+                Text("Could not change microphone gain.").font(.subheadline).foregroundStyle(Color.red.onPanelGlass)
             }
             if picker.failedInputMute {
-                Text("Could not change microphone mute.").font(.caption).foregroundStyle(Color.red.onPanelGlass)
+                Text("Could not change microphone mute.").font(.subheadline).foregroundStyle(Color.red.onPanelGlass)
             }
         }
     }
@@ -238,7 +240,7 @@ struct AudioPage<OutputControls: View>: View {
                     ProgressView().controlSize(.mini)
                 } else {
                     Image(systemName: mute.state == .muted ? "mic.slash.fill" : "mic.fill")
-                        .foregroundStyle(mute.state == .muted ? Color.accentColor.onPanelGlass : .secondary)
+                        .foregroundStyle(mute.state == .muted ? Color.red.onPanelGlass : .secondary)
                     if mute.state == .partial {
                         Image(systemName: "minus.circle.fill")
                             .font(.system(size: 8, weight: .bold))

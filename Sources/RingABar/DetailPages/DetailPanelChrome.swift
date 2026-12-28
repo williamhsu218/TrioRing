@@ -217,7 +217,7 @@ struct DetailValue: View {
                     .textSelection(.enabled)
             }
         }
-        .font(.caption)
+        .font(.subheadline)
     }
 }
 

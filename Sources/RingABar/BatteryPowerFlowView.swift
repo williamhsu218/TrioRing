@@ -257,7 +257,7 @@ struct BatteryPowerFlowView: View {
                 .frame(maxWidth: .infinity)
             if let detail = value.detail {
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .lineLimit(1)
             }
         }

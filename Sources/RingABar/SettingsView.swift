@@ -6,9 +6,9 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .icon: "App Icon"
+        case .icon: "Menu Bar Icon"
         case .battery: "Battery"
         case .network: "Network"
         case .audio: "Audio"
@@ -84,9 +84,11 @@ struct SettingsView: View {
                                 .padding(.bottom, 10)
                         }
                         ScrollView {
+                            // Leading, so that a scroll bar that takes up space does not move the cards.
                             pane(category)
                                 .frame(width: columnWidth, alignment: .leading)
-                                .frame(minWidth: 0, maxWidth: .infinity)
+                                .padding(.leading, inset)
+                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                                 .padding(.top, 10)
                                 .padding(.bottom, 24)
                         }
@@ -111,11 +113,10 @@ struct SettingsView: View {
         List(selection: sidebarSelection) {
             iconSectionRow()
                 .tag(SidebarSelection.category(.icon))
-            if selected == .icon {
-                ForEach(AppIconLeaf.allCases) { leaf in
-                    iconLeafRow(leaf, selected: store.settingsIconLeaf == leaf)
-                        .tag(SidebarSelection.icon(leaf))
-                }
+            // Always listed: hiding them would move the row that was just clicked.
+            ForEach(AppIconLeaf.allCases) { leaf in
+                iconLeafRow(leaf, selected: selected == .icon && store.settingsIconLeaf == leaf)
+                    .tag(SidebarSelection.icon(leaf))
             }
             Section {
                 ForEach(SettingsCategory.allCases.filter { $0 != .general && $0 != .icon }) { category in
@@ -166,13 +167,13 @@ struct SettingsView: View {
     private func iconSectionRow() -> some View {
         HStack(spacing: 10) {
             SettingsIconTile(symbol: SettingsCategory.icon.symbol, tint: .indigo, size: 22)
-            Text("App Icon").font(.system(size: 13, weight: .semibold))
+            Text(SettingsCategory.icon.title).font(.system(size: 13, weight: .semibold))
             Spacer()
         }
         .padding(.horizontal, 8)
         .frame(height: 32)
         .contentShape(Rectangle())
-        .accessibilityLabel("App Icon")
+        .accessibilityLabel(Text(SettingsCategory.icon.title))
         .accessibilityIdentifier("RingABar.settings.section.icon")
     }
 
@@ -274,62 +275,56 @@ struct SettingsView: View {
     private var livePreview: some View {
         let current = store.statusIcon(preferences.icon)
         let foreground: Color = previewIsDark ? .white : .black
-        return VStack(spacing: 8) {
-            HStack(spacing: 14) {
-                Label("Finder", systemImage: "apple.logo")
-                    .font(.system(size: 12, weight: .medium))
-                    .accessibilityHidden(true)
-                Spacer(minLength: 16)
-                if let image = current.image(layer: .preview, previewForeground: previewIsDark ? .white : .black) {
-                    Image(nsImage: image)
-                        .accessibilityLabel("Current menu bar icon")
-                        .accessibilityIdentifier("RingABar.settings.icon.livePreview")
-                }
-                HStack(spacing: 6) {
-                    Image(systemName: "switch.2").font(.system(size: 10))
-                    Text(verbatim: "9:41").font(.system(size: 12, weight: .medium, design: .rounded))
-                }
-                .foregroundStyle(foreground.opacity(0.65))
+        return HStack(spacing: 14) {
+            Label("Finder", systemImage: "apple.logo")
+                .font(.system(size: 12, weight: .medium))
                 .accessibilityHidden(true)
-                Button {
-                    previewIsDark.toggle()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: previewIsDark ? "moon.fill" : "sun.max").font(.system(size: 10))
-                        Text(verbatim: previewIsDark ? String(localized: "Dark")
-                            : String(localized: "Light preview appearance", defaultValue: "Light"))
-                            .font(.system(size: 10.5, weight: .medium))
-                    }
-                    .foregroundStyle(foreground.opacity(0.85))
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(foreground.opacity(previewIsDark ? 0.15 : 0.08), in: Capsule())
+            Spacer(minLength: 16)
+            if let image = current.image(layer: .preview, previewForeground: previewIsDark ? .white : .black) {
+                Image(nsImage: image)
+                    .accessibilityLabel("Current menu bar icon")
+                    .accessibilityIdentifier("RingABar.settings.icon.livePreview")
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "switch.2").font(.system(size: 10))
+                Text(verbatim: "9:41").font(.system(size: 12, weight: .medium, design: .rounded))
+            }
+            .foregroundStyle(foreground.opacity(0.65))
+            .accessibilityHidden(true)
+            Button {
+                previewIsDark.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: previewIsDark ? "moon.fill" : "sun.max").font(.system(size: 10))
+                    Text(verbatim: previewIsDark ? String(localized: "Dark")
+                        : String(localized: "Light preview appearance", defaultValue: "Light"))
+                        .font(.system(size: 10.5, weight: .medium))
                 }
-                .buttonStyle(.plain)
-                .help("Switch the preview appearance")
-                .accessibilityIdentifier("RingABar.settings.previewAppearance")
+                .foregroundStyle(foreground.opacity(0.85))
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(foreground.opacity(previewIsDark ? 0.15 : 0.08), in: Capsule())
             }
-            .foregroundStyle(foreground.opacity(0.78))
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.linearGradient(
-                        colors: previewIsDark ? [Color(white: 0.16), Color(white: 0.10)]
-                            : [Color(white: 0.98), Color(white: 0.91)],
-                        startPoint: .top, endPoint: .bottom
-                    ))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(foreground.opacity(previewIsDark ? 0.12 : 0.08), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 2)
-            Text("Live Preview")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            .buttonStyle(.plain)
+            .help("Switch the preview appearance")
+            .accessibilityIdentifier("RingABar.settings.previewAppearance")
         }
+        .foregroundStyle(foreground.opacity(0.78))
+        .padding(.horizontal, 14)
+        .frame(height: 40)
+        .background {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(.linearGradient(
+                    colors: previewIsDark ? [Color(white: 0.16), Color(white: 0.10)]
+                        : [Color(white: 0.98), Color(white: 0.91)],
+                    startPoint: .top, endPoint: .bottom
+                ))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(foreground.opacity(previewIsDark ? 0.12 : 0.08), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 2)
     }
 }
 

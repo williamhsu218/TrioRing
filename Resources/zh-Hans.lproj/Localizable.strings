@@ -23,7 +23,6 @@
 "Volume unavailable" = "音量暂不可用";
 "Could not change audio. Try again." = "音量操作未成功，请重试。";
 "Settings…" = "设置…";
-"TrioRing Settings" = "TrioRing 设置";
 "TrioRing Settings…" = "TrioRing 设置…";
 "Open TrioRing settings (⌘,)" = "打开 TrioRing 设置（⌘,）";
 "Open settings (⌘,)" = "打开设置（⌘,）";
@@ -96,7 +95,7 @@
 "System Sound Settings…" = "系统声音设置…";
 "Battery ring" = "电量环";
 "Current menu bar icon" = "当前菜单栏图标";
-"Summary sections" = "摘要项目";
+"Summary sections" = "首页项目";
 "Move %@ up" = "上移%@";
 "Move %@ down" = "下移%@";
 "Via Ethernet" = "经由有线网络";
@@ -180,7 +179,7 @@
 "Could not refresh Wi-Fi networks" = "无法刷新 Wi-Fi 网络";
 "Connection Details" = "连接详情";
 "Hide connection details" = "收起连接详情";
-"Show Less" = "显示较少";
+"Show Less" = "收起";
 "Show More" = "显示更多";
 "Copy" = "复制";
 "About TrioRing" = "关于 TrioRing";
@@ -244,14 +243,14 @@
 "Power mode controls are unavailable on this Mac." = "这台 Mac 上无法控制电量模式。";
 "Power mode was not changed. Administrator approval is required." = "电量模式未更改。更改需要管理员授权。";
 "The active power profile has not confirmed this mode." = "当前电源配置尚未确认该模式。";
-"Show Charge to Full Now in the summary" = "在摘要显示「立即充满」";
-"Show Power Mode in the summary" = "在摘要显示电量模式";
+"Show Charge to Full Now in the summary" = "在首页显示「立即充满」";
+"Show Power Mode in the summary" = "在首页显示电量模式";
 "Show power flow diagram" = "显示功率流图";
 "Wi-Fi Access" = "Wi-Fi 访问权限";
 "macOS requires Location Services to show Wi-Fi names and nearby networks." = "macOS 需要定位权限才能显示 Wi-Fi 名称和附近网络。";
 "Show Wi-Fi power control" = "显示 Wi-Fi 开关";
 "Confirm before turning off connected Wi-Fi" = "关闭已连接的 Wi-Fi 前确认";
-"Show local IP in the summary" = "在摘要显示本机 IP";
+"Show local IP in the summary" = "在首页显示本机 IP";
 "Show VPN and proxy status" = "显示 VPN 和代理状态";
 "System Settings" = "系统设置";
 "Open System VPN Settings" = "打开系统 VPN 设置";
@@ -271,17 +270,13 @@
 "Personal Hotspots" = "个人热点";
 
 /* Settings layout */
-"App Icon" = "应用图标";
 "Panel" = "面板";
-"Current charge" = "当前充电状态";
+"Current charge" = "当前电量";
 "Allow Access…" = "允许访问…";
 "Open Location Settings…" = "打开定位设置…";
-"Show the macOS action to temporarily charge past an eligible limit or pause." = "在 macOS 支持时，显示临时超越充电上限或恢复充电的操作。";
-"Show input and output power in Battery Details." = "在电池详情中显示输入和输出功率。";
 "Place the current percentage at the top of the ring." = "在电量环顶部显示当前百分比。";
 "Tint the ring when charging, in Low Power Mode or when the battery is low." = "充电、低电量模式或电量不足时，为电量环着色。";
 "Switch the preview appearance" = "切换预览外观";
-"Live Preview" = "实时预览";
 "Dark" = "深色";
 
 /* Summary and detail presentation */
@@ -296,7 +291,6 @@
 "General" = "通用";
 "Keyboard Shortcuts" = "键盘快捷键";
 "Open or close the status panel" = "打开或关闭状态面板";
-"Use a shortcut from any app." = "在任意应用中使用此快捷键。";
 "Type shortcut…" = "请按下快捷键…";
 "Record Shortcut" = "录制快捷键";
 "Change shortcut" = "更改快捷键";
@@ -307,18 +301,12 @@
 "macOS could not register this shortcut." = "macOS 无法注册此快捷键。";
 "The saved shortcut could not be registered. Record a new shortcut." = "无法注册已保存的快捷键，请录制新的快捷键。";
 
-/* App Icon settings */
+/* Menu bar icon settings */
 "Overall Appearance" = "整体外观";
 "Top Arc" = "顶部圆环";
 "Middle Icon" = "中间图标";
 "Bottom Indicator" = "底部指示器";
-"Meet your icon" = "了解你的图标";
-"Open Guide" = "打开指南";
-"Battery level and charging state" = "电量与充电状态";
-"Your selected status source" = "所选的状态来源";
-"Current output volume" = "当前输出音量";
 "Icon Size" = "图标大小";
-"Status Icon" = "状态图标";
 "Ring Stroke Width" = "圆环线宽";
 "Top Markers" = "顶部标记";
 "Without a battery" = "无内置电池";
@@ -413,7 +401,7 @@
 "Panel transparency" = "面板透明度";
 "Reduce Transparency is on in System Settings." = "系统设置中已开启「减少透明度」。";
 "The quick brown fox jumps over the lazy dog." = "天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。";
-"No summary sections selected" = "未选择任何摘要项目";
+"No summary sections selected" = "首页没有显示任何项目";
 "Layout preview — order and visibility only." = "布局预览：仅展示排序与显隐。";
 "Copied" = "已复制";
 "Copy failed" = "复制失败";
@@ -421,8 +409,7 @@
 "Startup" = "启动";
 "Launch at login" = "登录时启动";
 "Approval required" = "需要系统批准";
-"Allow TrioRing in System Settings → Login Items & Extensions." = "请在“系统设置 → 登录项与扩展”中允许 TrioRing。";
-"Open Login Items…" = "打开登录项…";
+"Allow TrioRing in System Settings → Login Items & Extensions." = "请在「系统设置 → 登录项与扩展」中允许 TrioRing。";
 
 "Check for Updates…" = "检查更新…";
 "Updates" = "更新";
