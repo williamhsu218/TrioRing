@@ -62,6 +62,8 @@ TRIORING_RENDER_UI=1 swift test --filter PanelUXRenderTests
 
 `publish` 中途停下时可以直接重新运行。签名身份默认与本机已安装的版本相同，也可以用 `TRIORING_SIGN_IDENTITY` 指定。更新源用钥匙串里账号为 `com.willhsu.ring-a-bar` 的 Sparkle 密钥签名。仓库只保存公钥、签名和更新源。
 
+发布的 App 不含调试符号。打包时会另存一份 `dist/TrioRing-x.y.z.dSYM`，分析崩溃报告要用到它，请和安装包一起保留。
+
 ## 许可
 
 第三方代码的许可和署名随源码提供。TrioRing 新增代码目前未声明统一的再分发许可。 [第三方许可与署名](Resources/ThirdParty)

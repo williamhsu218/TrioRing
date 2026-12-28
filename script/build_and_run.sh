@@ -9,6 +9,7 @@ esac
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$PROJECT_DIR"
+source script/slim.sh
 APP_NAME="TrioRing"
 BUNDLE_ID="com.willhsu.ring-a-bar"
 SIGN_IDENTITY="${TRIORING_SIGN_IDENTITY:--}"
@@ -63,6 +64,12 @@ cp "$BUILD_DIR/TrioRingPowerHelper" "$STAGED_APP/Contents/Helpers/"
 cp "Resources/$BUNDLE_ID.PowerMode.plist" "$STAGED_APP/Contents/Library/LaunchDaemons/"
 plutil -lint "$STAGED_APP/Contents/Library/LaunchDaemons/$BUNDLE_ID.PowerMode.plist" >/dev/null
 
+# The app ships without symbols. This copy turns the addresses of a crash report into names.
+SYMBOLS="$DIST_DIR/$APP_NAME.dSYM"
+dsymutil "$BUILD_DIR/$APP_NAME" -o "$STAGING_DIR/$APP_NAME.dSYM"
+slim_app "$STAGED_APP"
+require_slim_app "$STAGED_APP"
+
 SPARKLE_VERSION="$SPARKLE_FRAMEWORK/Versions/Current"
 SPARKLE_SIGN_FLAGS=(--force --sign "$SIGN_IDENTITY" --options runtime)
 if [[ "$SIGN_IDENTITY" != "-" ]]; then
@@ -93,13 +100,14 @@ APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
   && "$STAGED_APP" == "$STAGING_DIR/TrioRing.app" && ! -L "$STAGED_APP" \
   && "$(cd "$STAGED_APP" && pwd -P)" == "$STAGED_APP" ]] \
   || { echo "Unexpected app bundle path" >&2; exit 1; }
-rm -rf -- "${APP_BUNDLE:?}"
+rm -rf -- "${APP_BUNDLE:?}" "${SYMBOLS:?}"
+mv -- "$STAGING_DIR/$APP_NAME.dSYM" "$SYMBOLS"
 mv -- "${STAGED_APP:?}" "${APP_BUNDLE:?}"
 echo "$APP_BUNDLE"
 
 case "$MODE" in
   --build-only) ;;
-  --debug) lldb -- "$APP_BUNDLE/Contents/MacOS/$APP_NAME" ;;
+  --debug) lldb -o "target symbols add $SYMBOLS" -- "$APP_BUNDLE/Contents/MacOS/$APP_NAME" ;;
   --verify)
     open -n "$APP_BUNDLE"
     sleep 2
