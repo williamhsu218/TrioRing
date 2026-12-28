@@ -6,21 +6,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/williamhsu218/TrioRing/releases</link>
     <description>Updates for TrioRing on macOS.</description>
     <item>
-      <title>TrioRing 0.7.48</title>
-      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.48</link>
-      <description sparkle:format="markdown"><![CDATA[面板上的彩色文字更清楚，用快捷键打开面板也不再切换当前 App。
+      <title>TrioRing 0.7.49</title>
+      <link>https://github.com/williamhsu218/TrioRing/releases/tag/v0.7.49</link>
+      <description sparkle:format="markdown"><![CDATA[安装包小了一半多，连接 Wi‑Fi 更省内存，面板也更清楚。
 
-- 蓝色、红色等彩色文字和功率卡上的小字，在任何背景上都更容易看清，颜色基本不变。
-- 用快捷键打开面板时不再切换当前 App。关掉面板后，可以直接在原来的 App 里继续打字。
-- 用 ⌘Tab 切到别的 App 时，面板会自动关闭。]]></description>
-      <pubDate>Fri, 18 Dec 2026 01:11:34 +0000</pubDate>
-      <sparkle:version>60</sparkle:version>
-      <sparkle:shortVersionString>0.7.48</sparkle:shortVersionString>
+- 安装包从 3.4 MB 减到 1.5 MB，安装后从 10.5 MB 减到 4.3 MB。
+- 输入 Wi‑Fi 密码时，内存占用不再短暂冲高。连接时只显示一个转圈，列表停在原来的位置。
+- 音频页的聆听模式紧跟在 AirPods 下面，输出音量旁显示百分比。
+- 浅色模式下，VPN、充电、低电量和高功率图标更容易看清。
+- Wi‑Fi 开关移到标题栏，设置里的「立即充满」按钮不再贴着卡片底边。]]></description>
+      <pubDate>Mon, 28 Dec 2026 02:21:16 +0000</pubDate>
+      <sparkle:version>61</sparkle:version>
+      <sparkle:shortVersionString>0.7.49</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.48/TrioRing-0.7.48-arm64.dmg" length="3393765" type="application/octet-stream" sparkle:edSignature="hwD6zIjsOR+5CGqfl37EaVbLeKL4riBCGkQRBzyC+WCj1CaG4SY4HVmragePcUdd5S5M8VG2jzGHGv8JMW6jAQ=="></enclosure>
+      <enclosure url="https://github.com/williamhsu218/TrioRing/releases/download/v0.7.49/TrioRing-0.7.49-arm64.dmg" length="1471633" type="application/octet-stream" sparkle:edSignature="8710RidXIVCH9/F9mP2k+FiYYgXxT+ZVyd0ehb+HIMY332LH8FAY9CG8XlzV41ZPAL72Z4FCszkJJghAwkG9CQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: NnsZt2QCnsrAGgQLlsDzIIwTWvBSYYmaaBDIFDFt7RIjK06fUKRX2CjOkquoH8qtJNJa6HzocSgkLBpVSQAhCw==
-length: 1713
+edSignature: 91tvPdy1Ys8l201eJ+5tfFIQ9JJUujdydpfiNM9WYUUybXd6oCsiFk7OcfBiCTnmj5N1MiGCsXEId4acnfWrBw==
+length: 1870
 -->
